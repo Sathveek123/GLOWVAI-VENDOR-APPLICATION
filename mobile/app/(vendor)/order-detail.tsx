@@ -27,6 +27,7 @@ import {
   useOrder,
 } from '../../src/features/orders';
 import { Banner, Card, PrimaryButton, StateView, StatusPill, ui } from '../../src/features/orders/ui';
+import { GiveBackCard, OfferCountdown } from '../../src/features/orders/PortalExtras';
 import { OrderTimeline, SubstitutionCard } from '../../src/features/orders/OrderExtras';
 
 export default function OrderDetailScreen() {
@@ -78,6 +79,7 @@ export default function OrderDetailScreen() {
       <ScreenShell header={{ ...header, title: 'New order offer' }} backgroundColor={Colors.surface} contentContainerStyle={s.scroll}>
         <View style={s.stack}>
           <SyncNotice />
+          <OfferCountdown expiresAt={order.offerExpiresAt} />
           <Card style={{ paddingHorizontal: 0 }}>
             <OfferCard
               order={order}
@@ -164,6 +166,8 @@ export default function OrderDetailScreen() {
             <Text style={s.totalValue}>{formatINR(order.itemsValue)}</Text>
           </View>
         </Card>
+
+        <GiveBackCard orderId={order.orderId} status={order.status} />
 
         <View style={s.privacy}>
           <Ionicons name="lock-closed-outline" size={14} color={Colors.textMuted} />

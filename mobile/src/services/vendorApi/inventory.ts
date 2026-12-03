@@ -21,6 +21,9 @@ export interface InventoryRecord {
   isAvailable: boolean;
   /** The store's own price, when set (> 0 and at most the product's MRP). Product-level lines only. */
   unitPriceOverride?: number;
+  /** Batch number and expiry date (YYYY-MM-DD), when the store set them. Product-level lines only. */
+  batchNo?: string;
+  expiryDate?: string;
   updatedAt: number;
   lastRestockedAt: number;
 }
@@ -33,6 +36,9 @@ export interface InventoryInput {
   isAvailable: boolean;
   /** Leave out to use the GlowVai catalogue price. Not allowed with variantId. */
   unitPriceOverride?: number;
+  /** Leave out to keep what is saved. An empty expiryDate is not sent either. */
+  batchNo?: string;
+  expiryDate?: string;
 }
 
 /** A variant as the GlowVai catalogue lists it. Read-only in the app. */
@@ -68,6 +74,8 @@ export function normalizeInventory(raw: any): InventoryRecord | null {
     stock: Math.max(0, Math.floor(num(raw?.stock))),
     isAvailable: raw?.isAvailable !== false,
     unitPriceOverride: !variantId && Number.isFinite(override) && override > 0 ? override : undefined,
+    batchNo: !variantId && typeof raw?.batchNo === 'string' && raw.batchNo.trim() ? raw.batchNo.trim() : undefined,
+    expiryDate: !variantId && typeof raw?.expiryDate === 'string' && raw.expiryDate.trim() ? raw.expiryDate.trim() : undefined,
     updatedAt: num(raw?.updatedAt),
     lastRestockedAt: num(raw?.lastRestockedAt),
   };
@@ -108,6 +116,8 @@ function clean(input: InventoryInput): InventoryInput {
   if (typeof input.unitPriceOverride === 'number' && input.unitPriceOverride > 0) {
     out.unitPriceOverride = Math.round(input.unitPriceOverride * 100) / 100;
   }
+  if (typeof input.batchNo === 'string' && input.batchNo.trim()) out.batchNo = input.batchNo.trim().slice(0, 30);
+  if (typeof input.expiryDate === 'string' && input.expiryDate.trim()) out.expiryDate = input.expiryDate.trim();
   return out;
 }
 

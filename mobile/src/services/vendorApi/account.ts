@@ -82,8 +82,12 @@ export const accountApi = {
   me: () => vendorFetch<{ ok: true } & MeResponse>('/api/vendor/me'),
   submitApplication: (input: ApplicationInput) =>
     vendorFetch<{ ok: true; vendor: VendorMe }>('/api/vendor/application', { method: 'POST', body: input }),
-  setOnline: (isOnline: boolean) =>
-    vendorFetch<{ ok: true; isOnline: boolean; lastSeenAt: number }>('/api/vendor/status', { method: 'POST', body: { isOnline } }),
+  /** `reason` (3 to 120 characters) is sent only when going offline. */
+  setOnline: (isOnline: boolean, reason?: string) =>
+    vendorFetch<{ ok: true; isOnline: boolean; lastSeenAt: number }>('/api/vendor/status', {
+      method: 'POST',
+      body: !isOnline && reason ? { isOnline, reason } : { isOnline },
+    }),
 };
 
 // One shared copy of /me for every screen, so opening screens does not cost extra server calls.

@@ -3,7 +3,8 @@
  *
  * GlowVai assigns the delivery partner and records the pickup; this screen follows it.
  * Pickup verification (QR or code) comes later, so there is no handover button and no
- * rider details here: nothing on this screen changes an order.
+ * rider details here: nothing on this screen changes an order. Orders that are ready for pickup
+ * can show their 6-digit code (GET /api/vendor/orders/{id}/pickup) for the delivery partner.
  * File: mobile/app/(vendor)/ready-pickup.tsx
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -25,6 +26,7 @@ import {
   useOrdersDemand,
   useOrdersSync,
 } from '../../src/features/orders';
+import { PickupCodeCard } from '../../src/features/orders/PortalExtras';
 import { Banner, Card, StateView, ui } from '../../src/features/orders/ui';
 
 export default function ReadyForPickupScreen() {
@@ -75,6 +77,10 @@ export default function ReadyForPickupScreen() {
           <Banner tone="warning" title={`Order ${focus.reference} was cancelled`} message="Do not hand it over. Put the items back on the shelf." />
         ) : null}
 
+        {focus && focus.status === 'READY_FOR_PICKUP' && focusBucket === 'packed' ? (
+          <PickupCodeCard orderId={focus.orderId} reference={focus.reference} autoLoad />
+        ) : null}
+
         <Card style={s.info}>
           <View style={s.infoIcon}>
             <Ionicons name="bicycle-outline" size={22} color={Colors.primary} />
@@ -82,7 +88,7 @@ export default function ReadyForPickupScreen() {
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={ui.sectionTitle}>GlowVai assigns the delivery partner</Text>
             <Text style={ui.body}>
-              Keep each packed order together with its reference on it. When the delivery partner arrives, match the reference before you hand it over. Pickup verification in the app comes later.
+              Keep each packed order together with its reference on it. When the delivery partner arrives, match the reference before you hand it over. Open an order below to show its pickup code.
             </Text>
           </View>
         </Card>
@@ -103,8 +109,8 @@ export default function ReadyForPickupScreen() {
         ) : (
           <View style={{ gap: Spacing.sm }}>
             {waiting.map(o => (
+              <View key={o.orderId} style={{ gap: Spacing.sm }}>
               <Pressable
-                key={o.orderId}
                 onPress={() => open(o)}
                 accessibilityRole="button"
                 accessibilityLabel={`Order ${o.reference}, ${unitsLabel(unitCount(o))}, packed ${formatAgo(o.packedAt, now)}`}
@@ -122,6 +128,8 @@ export default function ReadyForPickupScreen() {
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
               </Pressable>
+              {o.status === 'READY_FOR_PICKUP' && o.orderId !== orderId ? <PickupCodeCard orderId={o.orderId} reference={o.reference} /> : null}
+              </View>
             ))}
           </View>
         )}

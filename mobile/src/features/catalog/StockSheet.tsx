@@ -15,6 +15,7 @@ import { catalogTitle, type CatalogProduct } from './catalogSource';
 import { saveInventory } from './inventory';
 import { ProductThumb, Sheet } from './ui';
 import { formatRupees, priceError } from './stock';
+import { batchNoError, expiryDateError } from '../../services/vendorApi/vendorGapRules';
 
 const QUICK = [1, 6, 12];
 
@@ -36,6 +37,8 @@ export default function StockSheet({
   const [qty, setQty] = useState('');
   const [available, setAvailable] = useState(true);
   const [price, setPrice] = useState('');
+  const [batchNo, setBatchNo] = useState('');
+  const [expiry, setExpiry] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,6 +47,8 @@ export default function StockSheet({
     setQty(record ? String(record.stock) : '');
     setAvailable(record ? record.isAvailable : true);
     setPrice(record?.unitPriceOverride ? String(record.unitPriceOverride) : '');
+    setBatchNo(record?.batchNo ?? '');
+    setExpiry(record?.expiryDate ?? '');
     setError('');
     setSaving(false);
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,12 +64,15 @@ export default function StockSheet({
   const pErr = variant ? '' : priceError(price, product.mrp);
   const priceValue = variant || !price.trim() ? undefined : Number(price.trim());
 
+  const bErr = variant ? '' : batchNoError(batchNo);
+  const eErr = variant ? '' : expiryDateError(expiry);
   const changed =
     !record ||
+    (!variant && (batchNo.trim() !== (record.batchNo ?? '') || expiry.trim() !== (record.expiryDate ?? ''))) ||
     parsed !== record.stock ||
     available !== record.isAvailable ||
     (priceValue ?? 0) !== (record.unitPriceOverride ?? 0);
-  const canSave = !qtyError && !pErr && changed && !saving;
+  const canSave = !qtyError && !pErr && !bErr && !eErr && changed && !saving;
   const variantLabel = variant ? ` · ${variant.label}` : '';
 
   const bump = (n: number) => {
@@ -81,7 +89,7 @@ export default function StockSheet({
       await saveInventory([
         variant
           ? { productId: product.id, variantId: variant.id, stock: parsed, isAvailable: available }
-          : { productId: product.id, stock: parsed, isAvailable: available, unitPriceOverride: priceValue },
+          : { productId: product.id, stock: parsed, isAvailable: available, unitPriceOverride: priceValue, batchNo: batchNo.trim() || undefined, expiryDate: expiry.trim() || undefined },
       ]);
       onSaved(
         !available
@@ -205,6 +213,36 @@ export default function StockSheet({
               Leave empty to use the GlowVai price.{product.mrp > 0 ? ` At most the MRP, ${formatRupees(product.mrp)}.` : ''}
             </Text>
           )}
+
+          <Text style={[st.label, { marginTop: S.lg }]}>Batch number (optional)</Text>
+          <TextInput
+            value={batchNo}
+            onChangeText={t => {
+              setBatchNo(t.slice(0, 30));
+              setError('');
+            }}
+            autoCapitalize="characters"
+            placeholder="For example B-2609"
+            placeholderTextColor={Colors.textSubtle}
+            accessibilityLabel="Batch number, optional"
+            style={[st.input, !!bErr && st.inputError]}
+          />
+          {bErr ? <Text style={st.error}>{bErr}</Text> : null}
+
+          <Text style={[st.label, { marginTop: S.lg }]}>Expiry date (optional)</Text>
+          <TextInput
+            value={expiry}
+            onChangeText={t => {
+              setExpiry(t.replace(/[^0-9-]/g, '').slice(0, 10));
+              setError('');
+            }}
+            keyboardType="numbers-and-punctuation"
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={Colors.textSubtle}
+            accessibilityLabel="Expiry date as year, month, day, optional"
+            style={[st.input, !!eErr && expiry.trim().length === 10 && st.inputError]}
+          />
+          {eErr && expiry.trim().length === 10 ? <Text style={st.error}>{eErr}</Text> : <Text style={st.hint}>Write it like 2027-03-31.</Text>}
         </>
       ) : null}
 

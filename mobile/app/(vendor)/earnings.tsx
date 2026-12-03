@@ -13,6 +13,8 @@ import { Card, ErrorCard, LinkRow, LoadingCard, Note, SectionLabel, StateCard, k
 import { formatINR } from '../../src/features/orders';
 import { analyticsApi, type Analytics } from '../../src/services/vendorApi/analytics';
 import { friendlyError, isNotAvailableError } from '../../src/services/vendorApi/http';
+import { portalApi, type PayoutBuckets } from '../../src/services/vendorApi/portal';
+import { bucketAmount, bucketLabel, type EarningsBucket } from '../../src/services/vendorApi/vendorGapRules';
 import { Colors, Spacing } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
 
@@ -22,8 +24,20 @@ export default function EarningsScreen() {
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [buckets, setBuckets] = useState<PayoutBuckets | null>(null);
+  const [bucketError, setBucketError] = useState('');
+
+  const loadBuckets = useCallback(async () => {
+    setBucketError('');
+    try {
+      setBuckets(await portalApi.payoutBuckets());
+    } catch (err) {
+      setBucketError(friendlyError(err));
+    }
+  }, []);
 
   const load = useCallback(async () => {
+    void loadBuckets();
     setError('');
     setUnavailable(false);
     try {
@@ -32,7 +46,7 @@ export default function EarningsScreen() {
       setUnavailable(isNotAvailableError(err));
       setError(friendlyError(err));
     }
-  }, []);
+  }, [loadBuckets]);
 
   useEffect(() => {
     void load();
@@ -79,6 +93,12 @@ export default function EarningsScreen() {
             </Card>
           )}
 
+          <SectionLabel>Earnings by day (last 14 days)</SectionLabel>
+          <BucketCard buckets={buckets?.daily} kind="daily" error={bucketError} loaded={!!buckets} onRetry={() => void loadBuckets()} />
+
+          <SectionLabel>Earnings by week (last 8 weeks)</SectionLabel>
+          <BucketCard buckets={buckets?.weekly} kind="weekly" error={bucketError} loaded={!!buckets} onRetry={() => void loadBuckets()} />
+
           <SectionLabel>Your orders</SectionLabel>
           <Card padded={false}>
             <LinkRow
@@ -104,7 +124,51 @@ export default function EarningsScreen() {
   );
 }
 
+/** Delivered-order earnings per IST day or week. Shows net when GlowVai has set the commission rate, otherwise order value. */
+function BucketCard({
+  buckets,
+  kind,
+  error,
+  loaded,
+  onRetry,
+}: {
+  buckets?: EarningsBucket[];
+  kind: 'daily' | 'weekly';
+  error: string;
+  loaded: boolean;
+  onRetry: () => void;
+}) {
+  if (!loaded && error) return <ErrorCard message={error} onRetry={onRetry} title="Could not load earnings" />;
+  if (!loaded) return <LoadingCard label="Loading earnings" />;
+  if (!buckets?.length) {
+    return <StateCard icon="receipt-outline" title="No delivered orders in this period" body="Earnings show here once orders are delivered." />;
+  }
+  const net = buckets.some(b => bucketAmount(b).isNet);
+  return (
+    <Card padded={false}>
+      {buckets.map((b, i) => {
+        const amount = bucketAmount(b);
+        return (
+          <View key={b.key} style={[s.bucketRow, i < buckets.length - 1 && s.bucketDivider]} accessible accessibilityLabel={`${bucketLabel(b.key, kind)}, ${b.orders} orders, ${formatINR(amount.value)}${amount.isNet ? ' net' : ' order value'}`}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.bucketTitle}>{bucketLabel(b.key, kind)}</Text>
+              <Text style={kit.muted}>{b.orders} {b.orders === 1 ? 'order' : 'orders'}</Text>
+            </View>
+            <Text style={s.bucketAmount}>{formatINR(amount.value)}</Text>
+          </View>
+        );
+      })}
+      <Text style={[kit.muted, s.bucketNote]}>{net ? 'Net of GlowVai commission.' : 'Order value. Commission is not set yet, so this is not your payout.'}</Text>
+    </Card>
+  );
+}
+
 const s = StyleSheet.create({
+  bucketRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, minHeight: 56 },
+  bucketDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
+  bucketTitle: { fontFamily: FontFamily.semibold, fontSize: 15, color: Colors.textPrimary },
+  bucketAmount: { fontFamily: FontFamily.bold, fontSize: 16, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
+  bucketNote: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
   screen: { flex: 1, backgroundColor: Colors.surface },
   content: { paddingBottom: Spacing.lg },
   big: { fontFamily: FontFamily.bold, fontSize: 28, lineHeight: 36, color: Colors.textPrimary, marginVertical: 2, fontVariant: ['tabular-nums'] },

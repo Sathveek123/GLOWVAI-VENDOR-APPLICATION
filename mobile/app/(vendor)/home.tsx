@@ -10,7 +10,7 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, Modal, Platform, RefreshControl, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Modal, Platform, RefreshControl, StyleSheet, TextInput, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors, Spacing, BorderRadii } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
@@ -33,6 +33,7 @@ import {
   withTimeout,
 } from '../../src/features/orders';
 import { Card, PrimaryButton, SecondaryButton, StateView, ui } from '../../src/features/orders/ui';
+import { OFFLINE_REASON_MAX, offlineReasonError, offlineReasonValue } from '../../src/services/vendorApi/vendorGapRules';
 import { LOW_STOCK_LEVEL, useInventory } from '../../src/features/catalog/inventory';
 
 type Pending = null | 'online' | 'offline';
@@ -52,6 +53,7 @@ export default function StoreCommandCenter() {
   const [pending, setPending] = useState<Pending>(null);
   const [toggleError, setToggleError] = useState('');
   const [confirmOffline, setConfirmOffline] = useState(false);
+  const [offlineReason, setOfflineReason] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -69,12 +71,12 @@ export default function StoreCommandCenter() {
   const isOnline = !!vendor?.isOnline && canOperate;
 
   // ── Availability ───────────────────────────────────────────────────────────
-  const setOnline = async (next: boolean) => {
+  const setOnline = async (next: boolean, reason?: string) => {
     setConfirmOffline(false);
     setPending(next ? 'online' : 'offline');
     setToggleError('');
     try {
-      const res = await withTimeout(accountApi.setOnline(next), 20_000);
+      const res = await withTimeout(accountApi.setOnline(next, reason), 20_000);
       const confirmed = res.isOnline === next;
       updateVendorMe({ isOnline: !!res.isOnline, lastSeenAt: res.lastSeenAt ?? Date.now() });
       noteStatusWritten();
@@ -336,9 +338,28 @@ export default function StoreCommandCenter() {
           <View style={s.dialog} accessibilityViewIsModal>
             <Text style={s.dialogTitle}>Go offline?</Text>
             <Text style={s.dialogSub}>You will stop getting new offers. Orders you already accepted stay open and you can finish them.</Text>
+            <TextInput
+              value={offlineReason}
+              onChangeText={t => setOfflineReason(t.slice(0, OFFLINE_REASON_MAX))}
+              placeholder="Why? For example, closed for stock count (optional)"
+              placeholderTextColor={Colors.textSubtle}
+              accessibilityLabel="Reason for going offline, optional"
+              maxLength={OFFLINE_REASON_MAX}
+              style={s.reasonInput}
+            />
+            {offlineReasonError(offlineReason) ? <Text style={s.reasonError}>{offlineReasonError(offlineReason)}</Text> : null}
             <View style={s.dialogActions}>
               <SecondaryButton label="Stay online" onPress={() => setConfirmOffline(false)} style={{ flex: 1 }} />
-              <PrimaryButton label="Go offline" onPress={() => setOnline(false)} style={{ flex: 1 }} />
+              <PrimaryButton
+                label="Go offline"
+                disabled={!!offlineReasonError(offlineReason)}
+                onPress={() => {
+                  const reason = offlineReasonValue(offlineReason);
+                  setOfflineReason('');
+                  void setOnline(false, reason);
+                }}
+                style={{ flex: 1 }}
+              />
             </View>
           </View>
         </View>
@@ -472,5 +493,17 @@ const s = StyleSheet.create({
   dialog: { width: '100%', maxWidth: 440, backgroundColor: Colors.card, borderRadius: 16, padding: Spacing.xl, gap: Spacing.md },
   dialogTitle: { fontFamily: FontFamily.bold, fontSize: 19, lineHeight: 26, color: Colors.textPrimary },
   dialogSub: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
+  reasonInput: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: Colors.inputBorder,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.md,
+    backgroundColor: Colors.card,
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    color: Colors.textPrimary,
+  },
+  reasonError: { fontFamily: FontFamily.regular, fontSize: 13, color: Colors.dangerText },
   dialogActions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
 });

@@ -26,6 +26,7 @@ import {
 } from '../../src/features/onboarding/kit';
 import { getResumeStep, seedDraftsFromApplication, setResumeStep } from '../../src/features/onboarding/draft';
 import { HOME_ROUTE, LOGIN_ROUTE, VERIFY_ROUTE, isApproved } from '../../src/features/onboarding/status';
+import DocumentsPanel from '../../src/features/onboarding/DocumentsPanel';
 import { SELLER_SUPPORT, hasSellerSupport } from '../../src/features/onboarding/support';
 import { useVendorMe, type VendorState } from '../../src/services/vendorApi/account';
 import { authReady, signOutVendor } from '../../src/services/session';
@@ -57,7 +58,7 @@ const COPY: Record<ShownState, { chip: string; tone: Tone; icon: IconName; title
     tone: 'warning',
     icon: 'document-text-outline',
     title: 'We need a few more details',
-    body: 'Our team needs more before they can approve your store. Documents can’t be uploaded in the app yet: our team will contact you to collect them. If any details in your application need fixing, edit and resubmit it.',
+    body: 'Our team needs more before they can approve your store. Upload the documents below. If any details in your application need fixing, edit and resubmit it.',
   },
   REJECTED: {
     chip: 'Not approved',
@@ -246,6 +247,12 @@ export default function PendingScreen() {
         </View>
         {checkedAt && !error ? <Text style={st.checked}>Last checked at {checkedAt}</Text> : null}
       </Section>
+
+      {shown !== 'SUSPENDED' ? (
+        <Section title="Your documents" description="PAN card, GST certificate, shop licence and bank proof help our team verify your store.">
+          <DocumentsPanel requested={docs} onChanged={refresh} />
+        </Section>
+      ) : null}
 
       <SupportCard emphasise={shown === 'SUSPENDED'} />
     </SellerFrame>

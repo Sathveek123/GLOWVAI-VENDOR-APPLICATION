@@ -2,14 +2,15 @@
  * Verification and compliance: the store's approval state from GET /api/vendor/me, any note or
  * document request from GlowVai's team, and the tax details on file.
  *
- * Documents are not uploaded from the app (no file storage yet); GlowVai's team collects them
- * directly, and the screen says so instead of showing upload slots.
+ * Documents (PAN card, GST certificate, Shop licence, Bank proof) are uploaded here with
+ * POST /api/vendor/documents; the team's requests show as "upload again".
  */
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import ScreenShell from '../../src/components/ScreenShell';
 import { Button, Card, ErrorCard, InfoRow, LoadingCard, Note, Pill, SectionLabel, page } from '../../src/features/money/ui';
+import DocumentsPanel from '../../src/features/onboarding/DocumentsPanel';
 import { changeRequestRoute, stateView } from '../../src/features/profile/account';
 import { useVendorMe } from '../../src/services/vendorApi/account';
 import { Colors, Spacing } from '../../src/theme/tokens';
@@ -62,10 +63,7 @@ export default function VerificationScreen() {
                   ))}
                 </>
               ) : null}
-              <Text style={s.body}>
-                Documents can’t be uploaded in the app yet. Our team will contact you to verify documents such as your PAN card,
-                GST certificate and a photo of your shop front.
-              </Text>
+              <DocumentsPanel requested={docs} disabled={me.vendor.state === 'SUSPENDED'} onChanged={refresh} />
             </Card>
 
             <SectionLabel>Details on file</SectionLabel>

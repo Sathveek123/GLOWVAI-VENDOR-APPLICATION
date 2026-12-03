@@ -51,6 +51,8 @@ export interface VendorOrder {
   updatedAt: number;
   acceptedAt?: number;
   packedAt?: number;
+  /** Offers only: placedAt plus 10 minutes. Advisory; an overdue offer can still be accepted. */
+  offerExpiresAt?: number;
   customerFirstName?: string;
   cancelled: boolean;
   cancellationReason?: string;
@@ -102,6 +104,12 @@ export const ordersApi = {
     vendorFetch<{ ok: true; order?: VendorOrder }>(path(orderId, 'accept'), { method: 'POST', body: {} }),
   decline: (orderId: string, reason: DeclineReason, note?: string) =>
     vendorFetch<{ ok: true }>(path(orderId, 'decline'), {
+      method: 'POST',
+      body: reason === 'OTHER' ? { reason, note: (note || '').trim().slice(0, DECLINE_NOTE_MAX) } : { reason },
+    }),
+  /** "Cannot fulfil": gives an accepted or packed order back to GlowVai (the customer's order is not cancelled). */
+  giveBack: (orderId: string, reason: DeclineReason, note?: string) =>
+    vendorFetch<{ ok: true }>(path(orderId, 'cancel'), {
       method: 'POST',
       body: reason === 'OTHER' ? { reason, note: (note || '').trim().slice(0, DECLINE_NOTE_MAX) } : { reason },
     }),

@@ -48,6 +48,8 @@ export interface Order {
   updatedAt: number;
   acceptedAt?: number;
   packedAt?: number;
+  /** Offers only: when the offer is due to be answered (advisory). */
+  offerExpiresAt?: number;
   /** First name only, and only after this store accepted the order. */
   customerFirstName?: string;
   cancelled: boolean;
@@ -102,6 +104,7 @@ export function normalizeOrder(raw: any): Order {
     updatedAt: num(r.updatedAt) ?? 0,
     acceptedAt: num(r.acceptedAt),
     packedAt: num(r.packedAt),
+    offerExpiresAt: isOffer ? num(r.offerExpiresAt) : undefined,
     customerFirstName: firstName,
     cancelled,
     cancellationReason: cancelled ? text(r.cancellationReason) : undefined,

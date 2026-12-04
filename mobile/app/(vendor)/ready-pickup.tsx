@@ -100,7 +100,7 @@ export default function ReadyForPickupScreen() {
       {focus && focusPacked ? (
         <>
           {focus.status === 'READY_FOR_PICKUP' ? <PickupCodeCard order={focus} /> : (
-            <Banner tone="info" title="Not ready for pickup yet" message="The pickup code appears once GlowVai marks this order ready for the rider." />
+            <Banner tone="info" title="Packed, not yet ready for the rider" message="When the order is packed, press Ready for pickup below. The pickup code then appears and GlowVai sends a rider." />
           )}
           {focus.status === 'PACKED' ? null : <DispatchCard order={focus} />}
           <HandoverChecklist />

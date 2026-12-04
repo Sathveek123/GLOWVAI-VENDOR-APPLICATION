@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import ScreenShell from '../../src/components/ScreenShell';
+import StoreMap from '../../src/components/StoreMap';
 import { Button, Card, EmptyState, SectionTitle, Toast, useToast } from '../../src/ui';
 import { LOCKED_COPY, formatCoordinates, isLocked, mapsUrl, validCoordinates, type Coordinates } from '../../src/features/profile/storeSettings';
 import { accountApi, loadVendorMe, useVendorMe } from '../../src/services/vendorApi/account';
@@ -102,6 +103,7 @@ export default function StoreLocationScreen() {
           <SectionTitle title="Saved location" />
           {saved ? (
             <>
+              <StoreMap coordinates={saved} />
               <Text style={s.coords} accessibilityLabel={`Saved coordinates ${formatCoordinates(saved)}`}>
                 {formatCoordinates(saved)}
               </Text>
@@ -123,6 +125,7 @@ export default function StoreLocationScreen() {
             <SectionTitle title={confirming ? 'Confirm this position' : 'Use my current location'} />
             {confirming ? (
               <>
+                {found ? <StoreMap coordinates={found} /> : null}
                 <Text style={s.coords} accessibilityLabel={`New coordinates ${found ? formatCoordinates(found) : ''}`}>
                   {found ? formatCoordinates(found) : ''}
                 </Text>

@@ -152,6 +152,7 @@ export default function StoreCommandCenter() {
     () => [
       ...groups.offers.map(o => ({ order: o, action: 'Review' })),
       ...groups.preparing.map(o => ({ order: o, action: 'Pack' })),
+      ...groups.packed.map(o => ({ order: o, action: 'Ready' })),
     ].slice(0, 3),
     [groups],
   );
@@ -338,19 +339,19 @@ export default function StoreCommandCenter() {
               </View>
             </>
           )}
+
+        <Pressable
+          onPress={() => router.push('/(vendor)/catalog')}
+          accessibilityRole="button"
+          accessibilityLabel="Adjust stock"
+          testID="home-adjust-stock"
+          style={({ pressed }) => [s.fab, pressed && { backgroundColor: Colors.primaryPressed }]}
+        >
+          <Ionicons name="create-outline" size={18} color={Colors.textOnPrimary} />
+          <Text style={s.fabText}>Adjust stock</Text>
+        </Pressable>
         </View>
       </ScreenShell>
-
-      <Pressable
-        onPress={() => router.push('/(vendor)/catalog')}
-        accessibilityRole="button"
-        accessibilityLabel="Adjust stock"
-        testID="home-adjust-stock"
-        style={({ pressed }) => [s.fab, pressed && { backgroundColor: Colors.primaryPressed }]}
-      >
-        <Ionicons name="create-outline" size={18} color={Colors.textOnPrimary} />
-        <Text style={s.fabText}>Adjust stock</Text>
-      </Pressable>
 
       {/* Going offline: one confirmation so the switch is not flipped by accident. */}
       <Modal visible={confirmOffline} transparent animationType="fade" onRequestClose={() => setConfirmOffline(false)}>
@@ -447,7 +448,7 @@ function Tile({
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.canvas },
-  scroll: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: 96 },
+  scroll: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: Spacing.xl },
   stack: { gap: Spacing.lg },
 
   availability: { padding: Spacing.lg },
@@ -511,9 +512,8 @@ const s = StyleSheet.create({
   stockTitle: { fontFamily: FontFamily.semibold, fontSize: 15, lineHeight: 21, color: Colors.textPrimary },
 
   fab: {
-    position: 'absolute',
-    right: Spacing.lg,
-    bottom: Spacing.lg,
+    alignSelf: 'flex-end',
+    marginTop: Spacing.sm,
     height: 48,
     flexDirection: 'row',
     alignItems: 'center',

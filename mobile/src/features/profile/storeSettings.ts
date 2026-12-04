@@ -66,3 +66,8 @@ export function hoursError(open: TimeInput, close: TimeInput): string {
   if (b <= a) return 'Closing time must be after opening time.';
   return '';
 }
+
+/** Initial map region centred on a store position (about 1 km across). */
+export function storeMapRegion(c: Coordinates) {
+  return { latitude: c.latitude, longitude: c.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 };
+}

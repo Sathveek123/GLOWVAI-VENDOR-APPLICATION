@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Platform, Text } from 'react-native';
 import { Colors, Radius } from '../theme';
+import { Colors as T } from '../theme/tokens';
 
 interface MapPickerProps {
   latitude: number;
@@ -67,7 +68,7 @@ export default function RealInteractiveMap({
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    html, body, #map { width: 100%; height: 100%; overflow: hidden; background: #e2e8f0; }
+    html, body, #map { width: 100%; height: 100%; overflow: hidden; background: ${T.border}; }
     
     .map-overlay-search {
       position: absolute;
@@ -85,15 +86,15 @@ export default function RealInteractiveMap({
       border-radius: 8px;
       padding: 0 12px;
       font-size: 13px;
-      background: #fff;
+      background: ${T.card};
       box-shadow: 0 2px 8px rgba(0,0,0,0.15);
       outline: none;
     }
     .search-btn {
       height: 38px;
       padding: 0 14px;
-      background: #111827;
-      color: #fff;
+      background: ${T.textPrimary};
+      color: ${T.card};
       border: 0;
       border-radius: 8px;
       font-size: 13px;
@@ -108,7 +109,7 @@ export default function RealInteractiveMap({
       right: 10px;
       z-index: 1000;
       background: rgba(17, 24, 39, 0.92);
-      color: #fff;
+      color: ${T.card};
       padding: 8px 12px;
       border-radius: 8px;
       font-size: 12px;
@@ -117,7 +118,7 @@ export default function RealInteractiveMap({
       align-items: center;
       backdrop-filter: blur(4px);
     }
-    .hint { color: #facc15; font-weight: 600; }
+    .hint { color: ${T.primaryBorder}; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -130,7 +131,7 @@ export default function RealInteractiveMap({
 
   <div class="info-bar">
     <span id="locStatus">📍 <span class="hint">Click or Drag pin</span> to your shop entrance</span>
-    <span id="coordsDisplay" style="color:#64748B; font-family:monospace; font-size:11px;">${latitude.toFixed(4)}, ${longitude.toFixed(4)}</span>
+    <span id="coordsDisplay" style="color:${T.textMuted}; font-family:monospace; font-size:11px;">${latitude.toFixed(4)}, ${longitude.toFixed(4)}</span>
   </div>
 
   <script>
@@ -154,7 +155,7 @@ export default function RealInteractiveMap({
     // Custom Dark Store Pin Icon
     const storeIcon = L.divIcon({
       className: 'custom-pin',
-      html: '<div style="background:#111827; color:#fff; border:2px solid #fff; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 3px 10px rgba(0,0,0,0.3);">🏬</div>',
+      html: '<div style="background:${T.textPrimary}; color:${T.card}; border:2px solid ${T.card}; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-size:16px; box-shadow:0 3px 10px rgba(0,0,0,0.3);">🏬</div>',
       iconSize: [34, 34],
       iconAnchor: [17, 17],
     });
@@ -169,7 +170,7 @@ export default function RealInteractiveMap({
     }
 
     async function reverseGeocode(lat, lng) {
-      document.getElementById('locStatus').innerHTML = '⏳ <span style="color:#60a5fa">Resolving address...</span>';
+      document.getElementById('locStatus').innerHTML = '⏳ <span style="color:${T.primaryBorder}">Resolving address...</span>';
       updateCoordsUI(lat, lng);
       
       try {
@@ -189,7 +190,7 @@ export default function RealInteractiveMap({
           address = data.display_name || '';
         }
 
-        document.getElementById('locStatus').innerHTML = '✅ <span style="color:#4ade80">' + (locality || 'Location Selected') + '</span>';
+        document.getElementById('locStatus').innerHTML = '✅ <span style="color:${T.successBorder}">' + (locality || 'Location Selected') + '</span>';
 
         window.parent.postMessage({
           type: 'MAP_PIN_MOVED',
@@ -226,7 +227,7 @@ export default function RealInteractiveMap({
     async function handleSearch() {
       const q = document.getElementById('searchInput').value.trim();
       if (!q) return;
-      document.getElementById('locStatus').innerHTML = '🔍 <span style="color:#60a5fa">Searching '\ + q + '\...</span>';
+      document.getElementById('locStatus').innerHTML = '🔍 <span style="color:${T.primaryBorder}">Searching '\ + q + '\...</span>';
       try {
         const res = await fetch(\`https://nominatim.openstreetmap.org/search?format=json&q=\${encodeURIComponent(q)}&limit=1\`);
         const list = await res.json();
@@ -238,10 +239,10 @@ export default function RealInteractiveMap({
           marker.setLatLng([lat, lng]);
           reverseGeocode(lat, lng);
         } else {
-          document.getElementById('locStatus').innerHTML = '❌ <span style="color:#f87171">Location not found. Try landmark name.</span>';
+          document.getElementById('locStatus').innerHTML = '❌ <span style="color:${T.dangerBorder}">Location not found. Try landmark name.</span>';
         }
       } catch (e) {
-        document.getElementById('locStatus').innerHTML = '❌ <span style="color:#f87171">Search error</span>';
+        document.getElementById('locStatus').innerHTML = '❌ <span style="color:${T.dangerBorder}">Search error</span>';
       }
     }
 
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Colors.line,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: T.border,
   },
   mobileFallback: {
     flex: 1,

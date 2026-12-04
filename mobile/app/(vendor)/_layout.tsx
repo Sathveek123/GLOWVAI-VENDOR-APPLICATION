@@ -21,7 +21,7 @@ import { Tabs, useRouter, usePathname } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getFirebaseAuth } from '../../src/config/firebase';
 import { clearVendorMe, useVendorMe, type VendorState } from '../../src/services/vendorApi/account';
-import { VendorTabBar, VendorSidebar, TAB_ROUTE_NAMES, routeNameFromPath } from '../../src/components/MobileBottomNav';
+import { VendorTabBar, VendorSidebar, TAB_ROUTE_NAMES, routeNameFromPath, tabForPath } from '../../src/components/MobileBottomNav';
 import { Colors, Breakpoints, Spacing } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
 import { IncomingOfferHost, configureSync, stopSync } from '../../src/features/orders';
@@ -146,11 +146,16 @@ function useTabBackButton(active: boolean) {
     if (!active || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const route = routeRef.current;
-      if (TAB_ROUTE_NAMES.includes(route) && route !== 'home') {
+      if (TAB_ROUTE_NAMES.includes(route)) {
+        if (route === 'home') return false; // Home exits the app.
         router.navigate('/(vendor)/home');
         return true;
       }
-      return false; // Home exits; deeper screens use the default back.
+      // A deeper screen goes back one screen; opened from a notification or link (no history) it goes to its own tab.
+      if (router.canGoBack()) return false;
+      const tab = tabForPath(`/${route}`);
+      router.navigate((tab ? `/(vendor)/${tab}` : '/(vendor)/home') as never);
+      return true;
     });
     return () => sub.remove();
   }, [active, router]);

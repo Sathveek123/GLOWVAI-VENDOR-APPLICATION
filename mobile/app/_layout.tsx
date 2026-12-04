@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useStackScreenOptions } from '../src/ui/motion';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Text as RNText, View, ScrollView, StyleSheet } from 'react-native';
@@ -31,6 +32,7 @@ TextDefaults.defaultProps = {
 };
 
 export default function RootLayout() {
+  const stackOptions = useStackScreenOptions();
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -70,11 +72,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" backgroundColor={Colors.card} translucent={false} />
       <ErrorBoundary screen="GlowVai Seller">
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.canvas } }}>
-          <Stack.Screen name="index" />
+        <Stack screenOptions={{ ...stackOptions, contentStyle: { backgroundColor: Colors.canvas } }}>
+          <Stack.Screen name="index" options={{ animation: 'fade' }} />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(onboarding)" />
-          <Stack.Screen name="(vendor)" />
+          <Stack.Screen name="(vendor)" options={{ animation: 'fade', gestureEnabled: false }} />
         </Stack>
       </ErrorBoundary>
     </SafeAreaProvider>

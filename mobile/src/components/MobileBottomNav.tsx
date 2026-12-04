@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, usePathname } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { create } from 'zustand';
-import { Colors, Spacing, BorderRadii } from '../theme/tokens';
+import { Colors, Spacing, BorderRadii, Layout } from '../theme/tokens';
 import { FontFamily } from '../theme/typography';
 import Wordmark, { BrandMark } from './Wordmark';
 
@@ -62,6 +62,7 @@ const SECTION_OF: Record<string, MobileTab> = {
   messages: 'orders',
   catalog: 'catalog',
   'add-sku': 'catalog',
+  'product-request': 'catalog',
   'recommended-skus': 'catalog',
   expiry: 'catalog',
   procurement: 'catalog',
@@ -76,6 +77,9 @@ const SECTION_OF: Record<string, MobileTab> = {
   'multi-store': 'profile',
   compliance: 'profile',
   support: 'profile',
+  'store-location': 'profile',
+  'service-area': 'profile',
+  'opening-hours': 'profile',
   reviews: 'profile',
 };
 
@@ -175,7 +179,7 @@ export function VendorTabBar({ state, navigation }: TabBarNavProps) {
   };
 
   return (
-    <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, Spacing.xs) }]} accessibilityRole="tablist">
+    <View style={[tb.bar, { height: Layout.tabBar + insets.bottom, paddingBottom: insets.bottom }]} accessibilityRole="tablist">
       {TAB_ITEMS.map(tab => {
         const on = active === tab.key;
         const count = badges[tab.key] ?? 0;
@@ -214,12 +218,11 @@ const tb = StyleSheet.create({
     backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
-    paddingTop: Spacing.xs,
     paddingHorizontal: Spacing.xs,
   },
   item: {
     flex: 1,
-    minHeight: 52,
+    minHeight: Layout.touch,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 2,

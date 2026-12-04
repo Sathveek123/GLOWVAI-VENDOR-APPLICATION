@@ -7,6 +7,8 @@
  */
 import { getFirebaseAuth } from '../../config/firebase';
 import { ENV, CLIENT_HEADERS } from '../../config/env';
+import { setConnectionStatus } from '../connection';
+import { readCache, writeCache } from '../responseCache';
 import { describeFailure, FAILURE_COPY, NOT_AVAILABLE_CODE } from './errorRules';
 
 /** A failed call, with copy that is safe to show the vendor as is. */
@@ -47,38 +49,121 @@ async function idToken(forceRefresh = false): Promise<string | null> {
   }
 }
 
+const TIMEOUT_MS = 12_000;
+const MAX_RETRIES = 2;
+const BACKOFF_BASE_MS = 600;
+const RETRY_AFTER_CAP_MS = 8_000;
+
+const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/** Exponential backoff with jitter: about 0.6 s, then 1.2 s. */
+const backoff = (attempt: number) => BACKOFF_BASE_MS * 2 ** attempt * (0.75 + Math.random() * 0.5);
+
+/** The server's Retry-After (seconds or a date) in ms, capped, or null. */
+function retryAfterMs(res: Response): number | null {
+  const raw = res.headers?.get?.('Retry-After');
+  if (!raw) return null;
+  const secs = Number(raw);
+  const ms = Number.isFinite(secs) ? secs * 1000 : Date.parse(raw) - Date.now();
+  return Number.isFinite(ms) && ms > 0 ? Math.min(ms, RETRY_AFTER_CAP_MS) : null;
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), TIMEOUT_MS) : null;
+  try {
+    return await fetch(url, { ...init, signal: ctrl?.signal });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export interface VendorFetchInit {
+  method?: string;
+  body?: unknown;
+  /**
+   * Retry network failures, timeouts, 429 and 5xx up to twice with backoff. Default: true for GET only.
+   * Writes are never retried unless the caller marks them idempotent (the presence heartbeat).
+   */
+  retry?: boolean;
+}
+
+/** The one HTTP client: 12 s timeout, safe retries, Retry-After, saved copy of GET answers. */
+async function request(path: string, init: VendorFetchInit, token: string): Promise<{ res: Response; data: Record<string, unknown> | null }> {
+  const method = init.method ?? 'GET';
+  const canRetry = init.retry ?? method === 'GET';
+  const attempts = canRetry ? MAX_RETRIES + 1 : 1;
+  let lastErr: unknown = null;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetchWithTimeout(`${baseUrl()}${path}`, {
+        method,
+        headers: {
+          ...CLIENT_HEADERS,
+          Authorization: `Bearer ${token}`,
+          ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      });
+      if (i < attempts - 1 && (res.status === 429 || res.status >= 500)) {
+        await sleep(retryAfterMs(res) ?? backoff(i));
+        continue;
+      }
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = (await res.json()) as Record<string, unknown>;
+      } catch {
+        data = null;
+      }
+      return { res, data };
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts - 1) await sleep(backoff(i));
+    }
+  }
+  throw lastErr ?? new Error('network');
+}
+
 /**
  * Calls the vendor API and returns the parsed `{ ok: true, ... }` body.
  * Throws VendorApiError for every failure; network failures use NETWORK_ERROR_COPY.
  * A 401 is retried once with a fresh token (tokens expire after an hour).
+ * GET answers are saved; when GlowVai cannot be reached the last saved answer is returned instead
+ * and the connection state becomes "stale" (the header shows a small chip, screens keep their data).
  */
-export async function vendorFetch<T>(path: string, init: { method?: string; body?: unknown } = {}, retried = false): Promise<T> {
+export async function vendorFetch<T>(path: string, init: VendorFetchInit = {}, retried = false): Promise<T> {
   const token = await idToken(retried);
   if (!token) throw new VendorApiError(FAILURE_COPY.UNAUTHENTICATED, 401, 'UNAUTHENTICATED');
-  let res: Response;
+  const isGet = (init.method ?? 'GET') === 'GET';
+  const uid = isGet ? getFirebaseAuth().currentUser?.uid ?? null : null;
+  let out: { res: Response; data: Record<string, unknown> | null };
   try {
-    res = await fetch(`${baseUrl()}${path}`, {
-      method: init.method ?? 'GET',
-      headers: {
-        ...CLIENT_HEADERS,
-        Authorization: `Bearer ${token}`,
-        ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-    });
+    out = await request(path, init, token);
   } catch {
+    if (uid) {
+      const saved = await readCache<T>(uid, path);
+      if (saved) {
+        setConnectionStatus('stale');
+        return saved.data;
+      }
+    }
+    setConnectionStatus('offline');
     throw new VendorApiError(NETWORK_ERROR_COPY, 0, 'NETWORK');
   }
-  let data: Record<string, unknown> | null = null;
-  try {
-    data = (await res.json()) as Record<string, unknown>;
-  } catch {
-    data = null;
-  }
+  const { res, data } = out;
   if (res.status === 401 && !retried) return vendorFetch<T>(path, init, true);
   if (!res.ok || !data || data.ok !== true) {
+    if (res.status >= 500 && uid) {
+      const saved = await readCache<T>(uid, path);
+      if (saved) {
+        setConnectionStatus('stale');
+        return saved.data;
+      }
+    }
     const failure = describeFailure(res.status, data);
     throw new VendorApiError(failure.message, res.status, failure.code, failure.details);
   }
+  setConnectionStatus('online');
+  if (uid) writeCache(uid, path, data);
   return data as T;
 }

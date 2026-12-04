@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
+import { Colors } from '../../src/theme/tokens';
+import { useStackScreenOptions } from '../../src/ui/motion';
 
 export default function AuthLayout() {
+  const options = useStackScreenOptions();
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ ...options, contentStyle: { backgroundColor: Colors.canvas } }}>
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="forgot-password" />

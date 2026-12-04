@@ -72,3 +72,64 @@ test('the tab layout declares exactly the five tab screens', () => {
   const names = [...layout.matchAll(/<Tabs\.Screen name="(\w[\w-]*)"/g)].map(m => m[1]);
   assert.deepEqual(names, ['home', 'orders', 'catalog', 'earnings', 'profile']);
 });
+
+// ── Frame and routing completeness ──────────────────────────────────────────────────────────────────────────────
+const TABS = ['home', 'orders', 'catalog', 'earnings', 'profile'];
+const vendorScreens = [...screens].filter(r => r.startsWith('/(vendor)/')).map(r => r.replace('/(vendor)/', ''));
+const secondary = vendorScreens.filter(n => !TABS.includes(n));
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('every screen is reachable: some link, redirect or router call points to it', () => {
+  const linked = new Set(links.map(l => l.route));
+  // Entered by the session router, the status screen, or an in-app template route, not by a literal link.
+  const entryOnly = new Set(['/', '/(auth)/otp']);
+  const orphans = [...screens].filter(r => !linked.has(r) && !entryOnly.has(r));
+  assert.deepEqual(orphans, [], 'screens nothing links to: ' + orphans.join(', '));
+});
+
+test('every secondary vendor screen belongs to a tab, so the bottom bar highlights the right section', () => {
+  const nav = read('src/components/MobileBottomNav.tsx');
+  const section = nav.slice(nav.indexOf('const SECTION_OF'), nav.indexOf('};', nav.indexOf('const SECTION_OF')));
+  const missing = secondary.filter(n => !new RegExp(`[ 	]'?${n}'?:`).test(section));
+  assert.deepEqual(missing, [], 'no SECTION_OF entry for: ' + missing.join(', '));
+});
+
+test('every secondary vendor screen has a back button (no dead ends)', () => {
+  const noBack = secondary.filter(n => {
+    const src = read(`app/(vendor)/${n}.tsx`);
+    return !/showBack|ComingLater|onBack|SellerHeader|header-back/.test(src);
+  });
+  assert.deepEqual(noBack, [], 'screens with no way back: ' + noBack.join(', '));
+});
+
+test('the vendor screens are drawn by the shared ScreenShell frame, not their own header', () => {
+  const bad = vendorScreens.filter(n => {
+    const src = read(`app/(vendor)/${n}.tsx`);
+    return !/ScreenShell|ComingLater/.test(src) && !/<AppHeader/.test(src);
+  });
+  assert.deepEqual(bad, [], 'screens outside the frame: ' + bad.join(', '));
+});
+
+test('the navigators set the shared animations', () => {
+  for (const f of ['app/_layout.tsx', 'app/(auth)/_layout.tsx', 'app/(onboarding)/_layout.tsx']) {
+    assert.ok(read(f).includes('useStackScreenOptions'), `${f} does not use the shared stack options`);
+  }
+});
+
+test('the app uses no raw hex colours outside the theme', () => {
+  const offenders: string[] = [];
+  for (const f of sources) {
+    const rel = path.relative(ROOT, f).split(path.sep).join('/');
+    if (rel.startsWith('src/theme/') || rel === 'src/features/notifications/pushRules.ts') continue;
+    const code = fs.readFileSync(f, 'utf8').split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+    if (/['"`]#[0-9A-Fa-f]{3,8}['"`]/.test(code)) offenders.push(rel);
+  }
+  assert.deepEqual(offenders, [], 'hard-coded colours in: ' + offenders.join(', '));
+});
+
+test('expo-notifications and expo-location are only loaded lazily, so a missing native module cannot crash a screen', () => {
+  for (const f of sources) {
+    const text = fs.readFileSync(f, 'utf8');
+    assert.ok(!/^import .* from 'expo-(notifications|location)'/m.test(text), `${path.relative(ROOT, f)} imports a native module at the top`);
+  }
+});

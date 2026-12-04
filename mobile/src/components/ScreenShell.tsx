@@ -1,14 +1,18 @@
 /**
  * Standard screen frame for the vendor app: AppHeader, a scrolling body on the
- * #F4F6FA canvas, an optional sticky footer, and an error boundary around the body.
+ * #F6F8FC canvas, an optional sticky footer, and an error boundary around the body.
  *
  * Navigation (bottom tabs on phones, the left sidebar on desktop) is drawn by
  * app/(vendor)/_layout.tsx. Screens must not draw their own tab bar or sidebar rail.
  */
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { Animated, Easing } from 'react-native';
+import { useReduceMotion } from '../ui/motion';
 import {
   View,
   ScrollView,
+  RefreshControl,
   KeyboardAvoidingView,
   StyleSheet,
   Platform,
@@ -19,7 +23,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppHeader, { AppHeaderProps, useHeaderHeight } from './AppHeader';
 import ErrorBoundary from './ErrorBoundary';
-import { Colors, Spacing, Breakpoints } from '../theme/tokens';
+import { Colors, Spacing, Breakpoints, Motion } from '../theme/tokens';
 
 export { default as ErrorBoundary, withErrorBoundary, ErrorFallback } from './ErrorBoundary';
 
@@ -30,7 +34,10 @@ export interface ScreenShellProps {
   keyboardAvoiding?: boolean;
   stickyFooter?: React.ReactNode;
   refreshControl?: React.ReactElement;
-  /** Page background. Defaults to the canvas (#F4F6FA); cards on it are white. */
+  /** Pull-to-refresh: pass the loader and the flag and the shell adds the spinner. */
+  onRefresh?: () => void | Promise<void>;
+  refreshing?: boolean;
+  /** Page background. Defaults to the canvas (#F6F8FC); cards on it are white. */
   backgroundColor?: string;
   testID?: string;
   contentContainerStyle?: StyleProp<ViewStyle>;
@@ -47,6 +54,8 @@ export default function ScreenShell({
   keyboardAvoiding = false,
   stickyFooter,
   refreshControl,
+  onRefresh,
+  refreshing = false,
   backgroundColor = Colors.canvas,
   testID = 'screen-shell',
   contentContainerStyle,
@@ -54,6 +63,24 @@ export default function ScreenShell({
   maxContentWidth = 1200,
 }: ScreenShellProps) {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const enter = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  // A short fade and 8 px rise each time the screen comes into view; none with reduce motion.
+  useFocusEffect(
+    useCallback(() => {
+      if (reduceMotion) {
+        enter.setValue(1);
+        return;
+      }
+      enter.setValue(0);
+      Animated.timing(enter, { toValue: 1, duration: Motion.fast + 50, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    }, [enter, reduceMotion]),
+  );
+  // Safety net: if focus never fires, show the screen anyway.
+  React.useEffect(() => {
+    const t = setTimeout(() => enter.stopAnimation(v => v === 0 && enter.setValue(1)), 600);
+    return () => clearTimeout(t);
+  }, [enter]);
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
   const isExpanded = width >= Breakpoints.desktop;
@@ -65,7 +92,10 @@ export default function ScreenShell({
     <ScrollView
       style={s.flex}
       contentContainerStyle={[s.scrollContent, contentContainerStyle]}
-      refreshControl={refreshControl}
+      refreshControl={
+        refreshControl ??
+        (onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={Colors.primary} colors={[Colors.primary]} /> : undefined)
+      }
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
@@ -92,7 +122,7 @@ export default function ScreenShell({
   return (
     <SafeAreaView edges={['left', 'right']} style={[s.flex, { backgroundColor }]} testID={testID}>
       {header ? <AppHeader {...header} /> : null}
-      <View style={s.flex}>{wrapped}</View>
+      <Animated.View style={[s.flex, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{wrapped}</Animated.View>
       {stickyFooter ? (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
           <View style={[s.content, centered]}>{stickyFooter}</View>
@@ -104,7 +134,7 @@ export default function ScreenShell({
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: Spacing.lg },
   content: { flex: 1, width: '100%' },
   footer: {
     backgroundColor: Colors.card,

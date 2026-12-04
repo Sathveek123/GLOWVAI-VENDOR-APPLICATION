@@ -79,7 +79,7 @@ export function SellerHeader({
   const insets = useSafeAreaInsets();
   const { isPhone } = useLayout();
   // Some Android windows report no top inset; fall back to the status bar height so the header never sits under the clock.
-  const top = Platform.OS === 'android' ? insets.top || StatusBar.currentHeight || 0 : insets.top;
+  const top = Platform.OS === 'android' ? 0 : insets.top;
   return (
     <View style={[h.bar, blue && h.barBlue, { paddingTop: top }]}>
       <View style={[h.inner, { maxWidth: maxWidth + (isPhone ? S.lg : S.xl) * 2, paddingHorizontal: isPhone ? S.sm : S.lg }]}>

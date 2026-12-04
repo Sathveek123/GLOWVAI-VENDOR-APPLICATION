@@ -54,7 +54,9 @@ const BAR_HEIGHT_DESKTOP = 64;
 
 function useTopInset() {
   const insets = useSafeAreaInsets();
-  return Platform.OS === 'android' ? insets.top || StatusBar.currentHeight || 0 : insets.top;
+  // On Android the window already starts below the status bar, so adding the inset again left a
+  // blank band above every header. The header sits right under the phone's clock line.
+  return Platform.OS === 'android' ? 0 : insets.top;
 }
 
 export function useHeaderHeight(): number {

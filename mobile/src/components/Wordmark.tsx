@@ -74,3 +74,40 @@ export function BrandMark({ size = 40, style }: { size?: number; style?: StylePr
     </View>
   );
 }
+
+/**
+ * Glow Ring: the GlowVai family mark. A thin ring around a soft disc with one letter inside.
+ * Built from Views only (no image or font file). `tone="light"` is for use on brand blue.
+ */
+export function GlowRing({
+  letter = 'G',
+  size = 40,
+  tone = 'brand',
+  style,
+}: {
+  letter?: string;
+  size?: number;
+  tone?: 'brand' | 'light';
+  style?: StyleProp<ViewStyle>;
+}) {
+  const ring = tone === 'light' ? 'rgba(255,255,255,0.85)' : Colors.primary;
+  const disc = tone === 'light' ? 'rgba(255,255,255,0.16)' : Colors.primaryLight;
+  const ink = tone === 'light' ? Colors.textOnPrimary : Colors.primary;
+  const inner = Math.round(size * 0.78);
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        { width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(1.5, size / 28), borderColor: ring, alignItems: 'center', justifyContent: 'center' },
+        style,
+      ]}
+    >
+      <View style={{ width: inner, height: inner, borderRadius: inner / 2, backgroundColor: disc, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={[Lockup.glow, { color: ink, fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.5), includeFontPadding: false }]}>
+          {(letter || 'G').slice(0, 1).toUpperCase()}
+        </Text>
+      </View>
+    </View>
+  );
+}

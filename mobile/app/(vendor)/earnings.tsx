@@ -83,14 +83,24 @@ export default function EarningsScreen() {
           ) : data.orderValue.orderCount === 0 ? (
             <StateCard icon="receipt-outline" title="No accepted orders in the last 30 days" body="Order value appears here once you accept orders." />
           ) : (
-            <Card>
-              <Text style={kit.muted}>{data.orderValue.label}</Text>
+            <View style={s.hero} accessible accessibilityLabel={`${data.orderValue.label}, ${formatINR(data.orderValue.amount)}, ${data.orderValue.orderCount} orders`}>
+              <Text style={s.heroLabel}>{data.orderValue.label}</Text>
               <Text style={s.big}>{formatINR(data.orderValue.amount)}</Text>
-              <Text style={kit.muted}>
-                {data.orderValue.orderCount} {data.orderValue.orderCount === 1 ? 'order' : 'orders'}: accepted, packed and delivered. Cancelled orders are not counted.
+              <View style={s.heroStrip}>
+                <View style={s.heroCell}>
+                  <Text style={s.heroCellLabel}>Orders</Text>
+                  <Text style={s.heroCellValue}>{data.orderValue.orderCount}</Text>
+                </View>
+                <View style={[s.heroCell, s.heroCellBorder]}>
+                  <Text style={s.heroCellLabel}>Period</Text>
+                  <Text style={s.heroCellValue}>30 days</Text>
+                </View>
+              </View>
+              <Text style={s.heroNote}>
+                Accepted, packed and delivered. Cancelled orders are not counted.
+                {data.bounds.truncated ? ` Based on the latest ${data.bounds.perQueryLimit} orders.` : ''}
               </Text>
-              {data.bounds.truncated ? <Text style={kit.muted}>Based on the latest {data.bounds.perQueryLimit} orders.</Text> : null}
-            </Card>
+            </View>
           )}
 
           <SectionLabel>Earnings by day (last 14 days)</SectionLabel>
@@ -171,5 +181,13 @@ const s = StyleSheet.create({
   bucketNote: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
   screen: { flex: 1, backgroundColor: Colors.surface },
   content: { paddingBottom: Spacing.lg },
-  big: { fontFamily: FontFamily.bold, fontSize: 28, lineHeight: 36, color: Colors.textPrimary, marginVertical: 2, fontVariant: ['tabular-nums'] },
+  hero: { backgroundColor: Colors.primary, borderRadius: 16, padding: Spacing.lg, gap: Spacing.sm },
+  heroLabel: { fontFamily: FontFamily.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase', color: 'rgba(255,255,255,0.8)' },
+  big: { fontFamily: FontFamily.bold, fontSize: 34, lineHeight: 42, letterSpacing: -0.6, color: Colors.textOnPrimary, fontVariant: ['tabular-nums'] },
+  heroStrip: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 12, paddingVertical: Spacing.md },
+  heroCell: { flex: 1, paddingHorizontal: Spacing.md, gap: 2 },
+  heroCellBorder: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.28)' },
+  heroCellLabel: { fontFamily: FontFamily.medium, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
+  heroCellValue: { fontFamily: FontFamily.bold, fontSize: 17, lineHeight: 24, color: Colors.textOnPrimary, fontVariant: ['tabular-nums'] },
+  heroNote: { fontFamily: FontFamily.regular, fontSize: 12, lineHeight: 16, color: 'rgba(255,255,255,0.8)' },
 });

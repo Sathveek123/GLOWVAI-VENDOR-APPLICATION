@@ -119,9 +119,9 @@ export default function StoreCommandCenter() {
       };
     }
     if (isOnline) {
-      return { title: 'Online and accepting orders.', sub: 'New offers appear and ring while this app is open.', tone: 'online' as const };
+      return { title: 'Online and accepting orders', sub: 'New offers ring while this app is open.', tone: 'online' as const };
     }
-    return { title: 'Offline.', sub: 'You will not get new offers. You can still finish the orders you have.', tone: 'neutral' as const };
+    return { title: 'Offline', sub: 'No new offers. You can still finish current orders.', tone: 'neutral' as const };
   })();
 
   const busy = pending !== null;
@@ -129,7 +129,7 @@ export default function StoreCommandCenter() {
 
   // ── Orders ─────────────────────────────────────────────────────────────────
   const groups = useMemo(() => {
-    const g = { offers: [] as Order[], preparing: [] as Order[], packed: [] as Order[], todayCount: 0, todayValue: 0 };
+    const g = { offers: [] as Order[], preparing: [] as Order[], packed: [] as Order[], todayCount: 0, todayValue: 0, todayDone: 0 };
     for (const o of sync.orders) {
       const b = bucketOf(o);
       if (b === 'offers') g.offers.push(o);
@@ -138,6 +138,7 @@ export default function StoreCommandCenter() {
       if ((b === 'preparing' || b === 'packed' || b === 'completed') && isToday(o.acceptedAt || o.placedAt, now)) {
         g.todayCount += 1;
         g.todayValue += o.itemsValue;
+        if (b === 'completed') g.todayDone += 1;
       }
     }
     const oldestFirst = (a: Order, b: Order) => a.placedAt - b.placedAt;
@@ -155,6 +156,7 @@ export default function StoreCommandCenter() {
     [groups],
   );
 
+  const totalSkus = useMemo(() => Object.values(inventory).length, [inventory]);
   const lowStock = useMemo(() => Object.values(inventory).filter(r => r.stock <= LOW_STOCK_LEVEL).length, [inventory]);
 
   const openTab = (tab: string) => router.push({ pathname: '/(vendor)/orders', params: { tab } } as any);
@@ -173,17 +175,22 @@ export default function StoreCommandCenter() {
     <View style={s.screen}>
       <ScreenShell
         header={{
-          title: app?.storeName || 'Your store',
-          subtitle: app?.city || undefined,
+          store: {
+            name: app?.storeName || 'Your store',
+            meta: [app?.city, app?.pincode].filter(Boolean).join(' · ') || undefined,
+            live: !vendor ? 'unknown' : isOnline ? 'live' : 'offline',
+          },
+          // A new offer waiting for the vendor is the unread alert.
+          unreadBellCount: groups.offers.length,
           showBell: true,
         }}
-        backgroundColor={Colors.surface}
+        backgroundColor={Colors.canvas}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} colors={[Colors.primary]} />}
         contentContainerStyle={s.scroll}
       >
         <View style={s.stack}>
           {/* Availability */}
-          <Card style={[s.availability, status.tone === 'online' && s.availabilityOn, status.tone === 'warning' && s.availabilityWarn]}>
+          <Card style={[s.availability, status.tone === 'online' && s.availabilityOn, status.tone === 'warning' && s.availabilityWarn, status.tone === 'danger' && s.availabilityDanger, status.tone === 'neutral' && s.availabilityOff]}>
             <View style={s.availabilityRow}>
               <View style={[s.dot, dotStyle(status.tone)]} />
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -221,6 +228,24 @@ export default function StoreCommandCenter() {
           ) : (
             <>
               {/* What needs doing */}
+              {/* Today */}
+              <Text style={s.eyebrow}>Today</Text>
+              <Card style={s.todayCard}>
+                <View style={s.todayCell}>
+                  <Text style={s.todayLabel}>Orders</Text>
+                  <Text style={s.todayValue}>{loadingOrders ? '–' : groups.todayCount}</Text>
+                </View>
+                <View style={[s.todayCell, s.todayCellBorder]}>
+                  <Text style={s.todayLabel}>Items value</Text>
+                  <Text style={s.todayValue} numberOfLines={1} adjustsFontSizeToFit>{loadingOrders ? '–' : formatINR(groups.todayValue)}</Text>
+                </View>
+                <View style={[s.todayCell, s.todayCellBorder]}>
+                  <Text style={s.todayLabel}>Done</Text>
+                  <Text style={s.todayValue}>{loadingOrders ? '–' : groups.todayDone}</Text>
+                </View>
+              </Card>
+
+              {/* What needs doing */}
               <View style={s.tiles}>
                 <Tile
                   label="Offers"
@@ -247,6 +272,19 @@ export default function StoreCommandCenter() {
                   loading={loadingOrders}
                   onPress={() => router.push('/(vendor)/ready-pickup')}
                 />
+                <Tile
+                  label="Low stock"
+                  icon="alert-circle-outline"
+                  count={lowStock}
+                  hint={
+                    !invStatus.hasLoaded
+                      ? invStatus.state === 'error' ? 'Tap to try again' : 'Checking stock'
+                      : lowStock === 0 ? 'Nothing running low' : `${LOW_STOCK_LEVEL} or fewer left`
+                  }
+                  loading={!invStatus.hasLoaded && invStatus.state !== 'error'}
+                  progress={invStatus.hasLoaded && totalSkus > 0 ? lowStock / totalSkus : undefined}
+                  onPress={() => router.push({ pathname: '/(vendor)/catalog', params: { filter: 'low' } } as any)}
+                />
               </View>
 
               <View style={[s.columns, isExpanded && s.columnsWide]}>
@@ -262,7 +300,7 @@ export default function StoreCommandCenter() {
                   ) : nextUp.length === 0 ? (
                     <Card>
                       <View style={s.empty}>
-                        <Ionicons name="checkmark-done-outline" size={28} color={Colors.textMuted} />
+                        <View style={s.emptyIcon}><Ionicons name="checkmark-done-outline" size={26} color={Colors.primary} /></View>
                         <Text style={s.emptyTitle}>Nothing to do right now</Text>
                         <Text style={s.emptySub}>
                           {isOnline
@@ -283,42 +321,6 @@ export default function StoreCommandCenter() {
                 </View>
 
                 <View style={[s.column, isExpanded && { flex: 5 }]}>
-                  <Text style={[ui.sectionTitle, s.sectionHeadPlain]}>Today</Text>
-                  <Card style={s.todayCard}>
-                    <View style={s.todayCell}>
-                      <Text style={s.todayLabel}>Orders</Text>
-                      <Text style={s.todayValue}>{loadingOrders ? '–' : groups.todayCount}</Text>
-                    </View>
-                    <View style={[s.todayCell, s.todayCellBorder]}>
-                      <Text style={s.todayLabel}>Items value</Text>
-                      <Text style={s.todayValue}>{loadingOrders ? '–' : formatINR(groups.todayValue)}</Text>
-                    </View>
-                  </Card>
-
-                  <Pressable
-                    onPress={() => router.push({ pathname: '/(vendor)/catalog', params: { filter: 'low' } } as any)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Open low stock in Inventory"
-                    style={({ pressed }) => [ui.card, s.stockCard, pressed && { backgroundColor: Colors.surface }]}
-                  >
-                    <View style={[s.stockIcon, lowStock > 0 && { backgroundColor: Colors.warningLight }]}>
-                      <Ionicons name="cube-outline" size={20} color={lowStock > 0 ? Colors.warningText : Colors.textSecondary} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={s.stockTitle}>
-                        {!invStatus.hasLoaded
-                          ? invStatus.state === 'error' ? 'Stock not loaded' : 'Checking stock'
-                          : lowStock === 0
-                            ? 'No products running low'
-                            : `${lowStock} ${lowStock === 1 ? 'product' : 'products'} running low`}
-                      </Text>
-                      <Text style={ui.muted}>
-                        {invStatus.state === 'error' && !invStatus.hasLoaded ? 'Tap to open Inventory and try again.' : `${LOW_STOCK_LEVEL} or fewer left on the shelf`}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-                  </Pressable>
-
                   <View style={[ui.card, s.noteCard]}>
                     <Ionicons name="wallet-outline" size={20} color={Colors.textSecondary} />
                     <Text style={s.noteText}>
@@ -331,6 +333,17 @@ export default function StoreCommandCenter() {
           )}
         </View>
       </ScreenShell>
+
+      <Pressable
+        onPress={() => router.push('/(vendor)/catalog')}
+        accessibilityRole="button"
+        accessibilityLabel="Adjust stock"
+        testID="home-adjust-stock"
+        style={({ pressed }) => [s.fab, pressed && { backgroundColor: Colors.primaryPressed }]}
+      >
+        <Ionicons name="create-outline" size={18} color={Colors.textOnPrimary} />
+        <Text style={s.fabText}>Adjust stock</Text>
+      </Pressable>
 
       {/* Going offline: one confirmation so the switch is not flipped by accident. */}
       <Modal visible={confirmOffline} transparent animationType="fade" onRequestClose={() => setConfirmOffline(false)}>
@@ -386,14 +399,13 @@ function Toggle({ on, busy, onPress }: { on: boolean; busy: boolean; onPress: ()
       hitSlop={8}
       style={[s.toggle, on ? s.toggleOn : s.toggleOff, busy && { opacity: 0.6 }]}
     >
-      <Text style={[s.toggleText, on ? s.toggleTextOn : s.toggleTextOff]}>{on ? 'Online' : 'Offline'}</Text>
       <View style={[s.knob, on ? s.knobOn : s.knobOff]} />
     </Pressable>
   );
 }
 
 function Tile({
-  label, icon, count, hint, onPress, loading, highlight,
+  label, icon, count, hint, onPress, loading, highlight, progress,
 }: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -402,6 +414,7 @@ function Tile({
   onPress: () => void;
   loading?: boolean;
   highlight?: boolean;
+  progress?: number;
 }) {
   return (
     <Pressable
@@ -411,55 +424,58 @@ function Tile({
       style={({ pressed }) => [ui.card, s.tile, highlight && s.tileHighlight, pressed && { backgroundColor: Colors.surface }]}
     >
       <View style={s.tileTop}>
-        <Ionicons name={icon} size={18} color={highlight ? Colors.primary : Colors.textSecondary} />
+        <View style={[s.tileIcon, highlight && { backgroundColor: Colors.card }]}>
+          <Ionicons name={icon} size={16} color={highlight ? Colors.primary : Colors.textSecondary} />
+        </View>
         <Text style={s.tileLabel} numberOfLines={1}>{label}</Text>
       </View>
       <Text style={[s.tileCount, highlight && { color: Colors.primary }]}>{loading ? '–' : count}</Text>
       <Text style={s.tileHint} numberOfLines={2}>{loading ? 'Loading' : hint}</Text>
+      {progress !== undefined ? (
+        <View style={s.track}><View style={[s.fill, { width: `${Math.max(count > 0 ? 6 : 0, Math.min(100, Math.round(progress * 100)))}%` }]} /></View>
+      ) : null}
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.surface },
-  scroll: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: Spacing.xxl },
+  screen: { flex: 1, backgroundColor: Colors.canvas },
+  scroll: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: 96 },
   stack: { gap: Spacing.lg },
 
   availability: { padding: Spacing.lg },
-  availabilityOn: { borderColor: Colors.successBorder },
-  availabilityWarn: { borderColor: Colors.warningBorder },
+  availabilityOn: { borderColor: Colors.successBorder, backgroundColor: Colors.successLight },
+  availabilityOff: { borderColor: Colors.borderStrong, backgroundColor: '#EEF1F6' },
+  availabilityWarn: { borderColor: Colors.warningBorder, backgroundColor: Colors.warningLight },
+  availabilityDanger: { borderColor: Colors.dangerBorder, backgroundColor: Colors.dangerLight },
   availabilityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   availabilityActions: { marginTop: Spacing.md },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  availabilityTitle: { fontFamily: FontFamily.semibold, fontSize: 17, lineHeight: 24, color: Colors.textPrimary },
+  availabilityTitle: { fontFamily: FontFamily.bold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: Colors.textPrimary },
   availabilitySub: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20, color: Colors.textSecondary, marginTop: 2 },
   inlineError: { fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 18, color: Colors.dangerText, marginTop: Spacing.sm },
 
-  toggle: { width: 104, height: 44, borderRadius: BorderRadii.pill, justifyContent: 'center', paddingHorizontal: 4 },
+  toggle: { width: 56, height: 32, borderRadius: BorderRadii.pill, justifyContent: 'center', paddingHorizontal: 3 },
   toggleOn: { backgroundColor: Colors.success },
-  toggleOff: { backgroundColor: Colors.disabledBg },
-  toggleText: { position: 'absolute', fontFamily: FontFamily.semibold, fontSize: 13 },
-  toggleTextOn: { left: 14, color: Colors.textOnPrimary },
-  toggleTextOff: { right: 12, color: Colors.textSecondary },
+  toggleOff: { backgroundColor: Colors.borderStrong },
   knob: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: Colors.card,
-    shadowColor: Colors.textPrimary,
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
   },
   knobOn: { alignSelf: 'flex-end' },
   knobOff: { alignSelf: 'flex-start' },
 
-  tiles: { flexDirection: 'row', gap: Spacing.sm },
-  tile: { flex: 1, minWidth: 0, padding: Spacing.md, gap: 2, minHeight: 116 },
+  eyebrow: { fontFamily: FontFamily.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase', color: Colors.textMuted, marginBottom: -Spacing.sm },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  tile: { flexBasis: '47%', flexGrow: 1, minWidth: 0, padding: Spacing.md, gap: 2, minHeight: 116 },
+  tileIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 4, borderRadius: 2, backgroundColor: Colors.border, marginTop: 6, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: Colors.primary },
   tileHighlight: { borderColor: Colors.primaryBorder, backgroundColor: Colors.primaryLight },
-  tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tileLabel: { flexShrink: 1, fontFamily: FontFamily.semibold, fontSize: 13, lineHeight: 18, color: Colors.textSecondary },
+  tileTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tileLabel: { flexShrink: 1, fontFamily: FontFamily.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase', color: Colors.textMuted },
   tileCount: { fontFamily: FontFamily.bold, fontSize: 28, lineHeight: 36, color: Colors.textPrimary, fontVariant: ['tabular-nums'], marginTop: 4 },
   tileHint: { fontFamily: FontFamily.regular, fontSize: 12, lineHeight: 16, color: Colors.textMuted },
 
@@ -473,18 +489,38 @@ const s = StyleSheet.create({
   linkText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Colors.primary },
 
   empty: { alignItems: 'center', gap: 6, paddingVertical: Spacing.lg },
+  emptyIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   emptyTitle: { fontFamily: FontFamily.semibold, fontSize: 15, lineHeight: 22, color: Colors.textPrimary, textAlign: 'center' },
   emptySub: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20, color: Colors.textSecondary, textAlign: 'center', maxWidth: 320 },
 
   todayCard: { flexDirection: 'row', padding: 0 },
-  todayCell: { flex: 1, padding: Spacing.lg, gap: 2 },
+  todayCell: { flex: 1, minWidth: 0, padding: Spacing.md, gap: 2 },
   todayCellBorder: { borderLeftWidth: 1, borderLeftColor: Colors.border },
-  todayLabel: { fontFamily: FontFamily.medium, fontSize: 13, color: Colors.textMuted },
-  todayValue: { fontFamily: FontFamily.bold, fontSize: 22, lineHeight: 28, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
+  todayLabel: { fontFamily: FontFamily.semibold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6, textTransform: 'uppercase', color: Colors.textMuted },
+  todayValue: { fontFamily: FontFamily.bold, fontSize: 20, lineHeight: 26, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
 
   stockCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.xs },
   stockIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
   stockTitle: { fontFamily: FontFamily.semibold, fontSize: 15, lineHeight: 21, color: Colors.textPrimary },
+
+  fab: {
+    position: 'absolute',
+    right: Spacing.lg,
+    bottom: Spacing.lg,
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadii.pill,
+    backgroundColor: Colors.primary,
+    shadowColor: Colors.textPrimary,
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  fabText: { fontFamily: FontFamily.semibold, fontSize: 15, color: Colors.textOnPrimary },
 
   noteCard: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md, marginTop: Spacing.xs, backgroundColor: Colors.surface, shadowOpacity: 0, elevation: 0 },
   noteText: { flex: 1, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 19, color: Colors.textSecondary },

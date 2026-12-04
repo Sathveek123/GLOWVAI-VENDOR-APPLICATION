@@ -125,7 +125,7 @@ export default function ScreenShell({
       <Animated.View style={[s.flex, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}>{wrapped}</Animated.View>
       {stickyFooter ? (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
-          <View style={[s.content, centered]}>{stickyFooter}</View>
+          <View style={[s.footerInner, centered]}>{stickyFooter}</View>
         </View>
       ) : null}
     </SafeAreaView>
@@ -136,6 +136,8 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: Spacing.lg },
   content: { flex: 1, width: '100%' },
+  // No flex here: in the auto-height footer a flex:1 child collapses to zero height and the buttons overflow below the screen.
+  footerInner: { width: '100%' },
   footer: {
     backgroundColor: Colors.card,
     borderTopWidth: 1,

@@ -58,7 +58,14 @@ function OrderCard({
       ) : orderStateKey(order) === 'PREPARING' ? (
         <View style={c.foot}><Button label="Pack" icon="basket-outline" compact onPress={() => onPack(order)} /></View>
       ) : tab === 'packed' ? (
-        <View style={c.foot}><Button label="Show pickup code" icon="keypad-outline" compact onPress={() => onShowCode(order)} /></View>
+        <View style={c.foot}>
+          <Button
+            label={order.status === 'PACKED' ? 'Ready for pickup' : 'Show pickup code'}
+            icon={order.status === 'PACKED' ? 'checkmark-done-outline' : 'keypad-outline'}
+            compact
+            onPress={() => onShowCode(order)}
+          />
+        </View>
       ) : null}
     </View>
   );

@@ -118,6 +118,12 @@ export const ordersApi = {
       method: 'POST',
       body: { checkedProductIds },
     }),
+  /**
+   * Packed to ready for pickup: starts rider dispatch and issues the pickup code. Never retried after a lost answer
+   * (writes are not retried); the server treats an already-ready order as success, so pressing again is safe.
+   */
+  ready: (orderId: string) =>
+    vendorFetch<{ ok: true; order?: VendorOrder }>(path(orderId, 'ready'), { method: 'POST', body: {} }),
 };
 
 /** Reads `details.missing` from an OUT_OF_STOCK error, keeping only well-formed lines. */

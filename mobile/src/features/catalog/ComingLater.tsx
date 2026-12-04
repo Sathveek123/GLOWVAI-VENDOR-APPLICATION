@@ -10,15 +10,16 @@ import { useRouter } from 'expo-router';
 import ScreenShell from '../../components/ScreenShell';
 import { Colors, Spacing as S } from '../../theme/tokens';
 import { TypeScale } from '../../theme/typography';
-import { Button, useDocumentTitle } from '../onboarding/kit';
+import { useDocumentTitle } from '../onboarding/kit';
+import { Button } from '../../ui';
 import { cardStyle } from './ui';
 
 export default function ComingLater({
   title,
   message,
-  heading = 'Not available yet',
+  heading: _heading,
   icon = 'time-outline',
-  action = { label: 'Go to Inventory', route: '/(vendor)/catalog' },
+  action = null,
 }: {
   title: string;
   message: string;
@@ -28,6 +29,7 @@ export default function ComingLater({
   action?: { label: string; route: string } | null;
 }) {
   const router = useRouter();
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(vendor)/home'));
   useDocumentTitle(title);
   return (
     <ScreenShell header={{ title, showBack: true }} scroll={false} backgroundColor={Colors.surface}>
@@ -36,10 +38,11 @@ export default function ComingLater({
           <View style={s.icon}>
             <Ionicons name={icon} size={26} color={Colors.primary} />
           </View>
-          <Text accessibilityRole="header" style={s.heading}>{heading}</Text>
+          <Text accessibilityRole="header" style={s.heading}>Not available yet</Text>
           <Text style={s.body}>{message}</Text>
-          {action ? (
-            <Button label={action.label} variant="secondary" compact onPress={() => router.replace(action.route as any)} style={s.btn} />
+          <Button label="Back" icon="arrow-back" onPress={goBack} style={s.btn} />
+          {action && action.route !== '/(vendor)/home' ? (
+            <Button label={action.label} variant="secondary" onPress={() => router.push(action.route as any)} style={s.btn2} />
           ) : null}
         </View>
       </View>
@@ -53,5 +56,6 @@ const s = StyleSheet.create({
   icon: { width: 56, height: 56, borderRadius: 16, backgroundColor: Colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: S.md },
   heading: { ...TypeScale.title, color: Colors.textPrimary, marginBottom: S.xs },
   body: { ...TypeScale.body, color: Colors.textSecondary, textAlign: 'center' },
-  btn: { marginTop: S.lg, minWidth: 180 },
+  btn: { marginTop: S.lg, alignSelf: 'stretch' },
+  btn2: { marginTop: S.sm, alignSelf: 'stretch' },
 });

@@ -21,10 +21,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, usePathname } from 'expo-router';
-import { Colors, Spacing, BorderRadii, Breakpoints } from '../theme/tokens';
+import { Colors, Spacing, BorderRadii, Breakpoints, Layout } from '../theme/tokens';
 import { FontFamily } from '../theme/typography';
 import { isTabRootPath } from './MobileBottomNav';
 import { GlowRing } from './Wordmark';
+import { ConnectionChip } from '../ui';
 
 export interface AppHeaderProps {
   title?: string;
@@ -46,7 +47,7 @@ export interface AppHeaderProps {
   onCancelSearch?: () => void;
 }
 
-const BAR_HEIGHT = 56;
+const BAR_HEIGHT = Layout.headerBar;
 const BAR_HEIGHT_DESKTOP = 64;
 
 function useTopInset() {
@@ -186,6 +187,7 @@ export default function AppHeader({
             </Pressable>
           ) : (
             <>
+              <ConnectionChip />
               {rightActions}
               {showBell ? (
                 <Pressable

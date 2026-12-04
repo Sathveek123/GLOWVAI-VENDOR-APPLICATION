@@ -15,16 +15,19 @@ export const Colors = {
   surface: '#F6F8FC',        // Flat page tint, same family as the vendor site
   card: '#FFFFFF',           // Crisp White Card Container
   canvas: '#F6F8FC',         // Flat page canvas behind white cards (same value as surface)
-  border: '#E3E9F3',         // Hairline border
+  border: '#E3E8F0',         // Hairline border
   borderStrong: '#CBD5E1',   // Secondary button outline, dividers that must stay visible
 
   // Typography Contrast (WCAG AA Compliant)
-  textPrimary: '#0F172A',    // Deep Slate Text
+  textPrimary: '#0B1B3A',    // Ink (same as the vendor website)
   textSecondary: '#475569',  // Medium Slate Text
-  textMuted: '#64748B',      // Muted grey labels (4.7:1 on white, passes AA)
-  textSubtle: '#64748B',     // Helper text and placeholders (4.7:1 on white)
+  textMuted: '#5B6B8C',      // Muted labels (5.6:1 on white, passes AA)
+  textSubtle: '#5B6B8C',     // Helper text and placeholders (5.6:1 on white)
   inputBorder: '#8291A7',    // Input outline (3.2:1 on white, meets non-text contrast)
   textOnPrimary: '#FFFFFF',  // Text and icons on primary blue (5.6:1)
+  onPrimaryMuted: 'rgba(255,255,255,0.85)', // Secondary text on a blue panel
+  onPrimarySoft: 'rgba(255,255,255,0.16)',  // Tinted strip on a blue panel
+  onPrimaryLine: 'rgba(255,255,255,0.28)',  // Divider on a blue panel
 
   // Disabled controls: readable text on a quiet grey (6.2:1)
   disabledBg: '#E2E8F0',
@@ -49,7 +52,7 @@ export const Colors = {
   infoText: '#1E3A8A',       // Blue text on primary tint (AA)
 
   // Scrim behind sheets and dialogs
-  overlay: 'rgba(15, 23, 42, 0.45)',
+  overlay: 'rgba(11, 27, 58, 0.45)',
 
   // Bin Coordinate Pill (Dark Store Warehouse Bins)
   binBg: '#EEF4FF',
@@ -77,14 +80,14 @@ export const BorderRadii = {
 /** Very soft card shadow used on white cards over the canvas. */
 export const Shadows = {
   card: {
-    shadowColor: '#0F172A',
+    shadowColor: '#0B1B3A',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.02,
     shadowRadius: 2,
     elevation: 0,
   },
   raised: {
-    shadowColor: '#0F172A',
+    shadowColor: '#0B1B3A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
@@ -98,6 +101,23 @@ export const Breakpoints = {
   tablet: 600,
   /** At or above this width the vendor shell shows the left sidebar instead of bottom tabs. */
   desktop: 1024,
+} as const;
+
+/** Page frame measurements shared by every screen (ScreenShell, AppHeader, tab bar). */
+export const Layout = {
+  gutter: 16,
+  gap: 12,
+  headerBar: 56,
+  tabBar: 64,
+  touch: 44,
+  buttonHeight: 52,
+  hairline: 1,
+} as const;
+
+/** Motion shared by navigators and small transitions. */
+export const Motion = {
+  screen: 250,
+  fast: 150,
 } as const;
 
 export const Typography = {
@@ -125,4 +145,6 @@ export default {
   Shadows,
   Breakpoints,
   Typography,
+  Layout,
+  Motion,
 };

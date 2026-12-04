@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { getFirebaseAuth } from '../config/firebase';
 import { clearVendorMe } from './vendorApi/account';
+import { clearResponseCache } from './responseCache';
 import { clearAllDrafts } from '../features/onboarding/draft';
 
 /** Device keys from the retired token session and the status cache. Removed on sign-out. */
@@ -106,6 +107,7 @@ export async function getSessionToken(): Promise<string | null> {
  */
 export async function signOutVendor(): Promise<void> {
   clearVendorMe();
+  await clearResponseCache();
   await clearAllDrafts();
   try {
     await AsyncStorage.multiRemove([...SESSION_KEYS]);

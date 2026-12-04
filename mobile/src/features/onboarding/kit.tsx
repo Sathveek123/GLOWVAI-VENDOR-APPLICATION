@@ -89,7 +89,7 @@ export function SellerHeader({
             accessibilityRole="button"
             accessibilityLabel="Go back"
             hitSlop={4}
-            style={({ pressed }) => [h.iconBtn, pressed && { backgroundColor: blue ? 'rgba(255,255,255,0.16)' : C.surface }]}
+            style={({ pressed }) => [h.iconBtn, pressed && { backgroundColor: blue ? Colors.onPrimarySoft : C.surface }]}
           >
             <Ionicons name="arrow-back" size={22} color={blue ? C.textOnPrimary : C.textPrimary} />
           </Pressable>
@@ -445,7 +445,7 @@ const bt = StyleSheet.create({
     justifyContent: 'center',
   },
   compact: { minHeight: 44, paddingHorizontal: 12 },
-  // Disabled primary: #475569 on #E2E8F0 is 6.2:1, readable in a bright shop.
+  // Disabled primary: disabledText on disabledBg is 6.2:1, readable in a bright shop.
   primaryDisabled: { backgroundColor: C.disabledBg, borderColor: C.disabledBg },
   text: { fontFamily: FontFamily.bold, fontSize: 16, lineHeight: 22 },
   textCompact: { fontFamily: FontFamily.semibold, fontSize: 15 },
@@ -914,7 +914,7 @@ export function AuthFrame({
 
 const af = StyleSheet.create({
   hero: { backgroundColor: C.primary, alignItems: 'center', gap: S.sm, paddingTop: S.sm, paddingBottom: S.xl },
-  heroTag: { fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)' },
+  heroTag: { fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 18, color: Colors.onPrimaryMuted },
   scroll: { flexGrow: 1, justifyContent: 'flex-start', paddingVertical: S.xl },
   col: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   lead: { fontSize: 15, lineHeight: 22, color: C.textSecondary, marginTop: S.sm, marginBottom: S.xl },

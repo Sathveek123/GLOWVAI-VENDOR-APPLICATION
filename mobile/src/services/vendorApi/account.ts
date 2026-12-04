@@ -34,6 +34,10 @@ export interface VendorApplicationView {
   pincode: string;
   servicePincodes: string[];
   operatingHours: OperatingHours;
+  /** Store position, when saved (parity with the website profile). */
+  coordinates?: { latitude: number; longitude: number } | null;
+  /** Fields GlowVai locks after approval; they show 'Set by the GlowVai team'. */
+  lockedFields?: string[];
   categories: string[];
   panLast4?: string;
   bank?: { holderName: string; bankName: string; ifscMasked: string; accLast4: string; upiVpa?: string };
@@ -87,9 +91,20 @@ export const accountApi = {
   setOnline: (isOnline: boolean, reason?: string) =>
     vendorFetch<{ ok: true; isOnline: boolean; lastSeenAt: number }>('/api/vendor/status', {
       method: 'POST',
+      // Going online again is a heartbeat: sending it twice changes nothing, so it may be retried.
+      retry: isOnline,
       body: !isOnline && reason ? { isOnline, reason } : { isOnline },
     }),
+  /** Saves store location, service pincodes or opening hours (PATCH /api/vendor/profile). */
+  updateProfile: (patch: ProfilePatch) =>
+    vendorFetch<{ ok: true; application?: Partial<VendorApplicationView> }>('/api/vendor/profile', { method: 'PATCH', body: patch }),
 };
+
+export interface ProfilePatch {
+  coordinates?: { latitude: number; longitude: number };
+  servicePincodes?: string[];
+  operatingHours?: OperatingHours;
+}
 
 // One shared copy of /me for every screen, so opening screens does not cost extra server calls.
 let cached: MeResponse | null = null;

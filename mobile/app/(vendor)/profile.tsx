@@ -18,12 +18,24 @@ import {
   hoursText,
   stateView,
 } from '../../src/features/profile/account';
+import { formatCoordinates, validCoordinates } from '../../src/features/profile/storeSettings';
 import { useVendorMe } from '../../src/services/vendorApi/account';
 import { signOutVendor } from '../../src/services/session';
 import { Colors, Spacing } from '../../src/theme/tokens';
 import { TypeScale } from '../../src/theme/typography';
 
 const NOT_ADDED = 'Not added';
+
+/** Features GlowVai has not connected yet. Each opens a tidy "Not available yet" card, so no route is a dead end. */
+const COMING_LATER = [
+  { label: 'Returns', icon: 'return-down-back-outline', route: '/(vendor)/returns' },
+  { label: 'Ratings and reviews', icon: 'star-outline', route: '/(vendor)/reviews' },
+  { label: 'Promotions', icon: 'pricetag-outline', route: '/(vendor)/promotions' },
+  { label: 'Stock suggestions', icon: 'bulb-outline', route: '/(vendor)/recommended-skus' },
+  { label: 'Purchase orders', icon: 'cart-outline', route: '/(vendor)/procurement' },
+  { label: 'Team', icon: 'people-outline', route: '/(vendor)/team' },
+  { label: 'Stores', icon: 'storefront-outline', route: '/(vendor)/multi-store' },
+] as const;
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -43,7 +55,7 @@ export default function ProfileScreen() {
   const pins = app?.servicePincodes ?? [];
 
   return (
-    <ScreenShell header={{ title: 'Profile' }} backgroundColor={Colors.canvas} contentContainerStyle={s.content}>
+    <ScreenShell header={{ title: 'Profile' }} backgroundColor={Colors.canvas} onRefresh={refresh} refreshing={loading} contentContainerStyle={s.content}>
       <View style={page.body}>
         {!me && loading ? <LoadingCard label="Loading your profile" /> : null}
         {!me && error ? <ErrorCard title="Could not load your profile" message={error} onRetry={refresh} /> : null}
@@ -80,16 +92,23 @@ export default function ProfileScreen() {
               <InfoRow label="Account email" value={me.account.email || app?.email || NOT_ADDED} />
               <InfoRow label="Sign-in phone" value={me.account.phone || NOT_ADDED} />
               <InfoRow label="Categories" value={categoriesText(app?.categories) || NOT_ADDED} muted={!app?.categories?.length} />
-              <InfoRow label="Opening hours" value={hoursText(app?.operatingHours) || NOT_ADDED} muted={!app?.operatingHours} last />
+              <LinkRow label="Opening hours" icon="time-outline" detail={hoursText(app?.operatingHours) || NOT_ADDED} onPress={() => router.push('/(vendor)/opening-hours')} last />
             </Card>
 
             <SectionLabel>Location and delivery area</SectionLabel>
             <Card padded={false}>
               <InfoRow label="Registered address" value={addressText(app) || NOT_ADDED} muted={!app} />
-              <InfoRow
-                label="Delivers to"
-                value={pins.length ? `${pins.length} pincode${pins.length === 1 ? '' : 's'}: ${pins.join(', ')}` : NOT_ADDED}
-                muted={!pins.length}
+              <LinkRow
+                label="Set my store location"
+                icon="locate-outline"
+                detail={validCoordinates(app?.coordinates) ? formatCoordinates(app!.coordinates!) : 'Not set yet'}
+                onPress={() => router.push('/(vendor)/store-location')}
+              />
+              <LinkRow
+                label="Delivery pincodes"
+                icon="map-outline"
+                detail={pins.length ? `${pins.length} pincode${pins.length === 1 ? '' : 's'}: ${pins.join(', ')}` : NOT_ADDED}
+                onPress={() => router.push('/(vendor)/service-area')}
                 last
               />
             </Card>
@@ -123,6 +142,20 @@ export default function ProfileScreen() {
             </Card>
           </>
         ) : null}
+
+        <SectionLabel>More from GlowVai</SectionLabel>
+        <Card padded={false}>
+          {COMING_LATER.map((item, i) => (
+            <LinkRow
+              key={item.route}
+              label={item.label}
+              icon={item.icon}
+              detail="Coming later"
+              onPress={() => router.push(item.route as never)}
+              last={i === COMING_LATER.length - 1}
+            />
+          ))}
+        </Card>
 
         <SectionLabel>Account</SectionLabel>
         <Card padded={false}>

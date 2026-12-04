@@ -5,7 +5,6 @@
  */
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 
 import { VendorApiError } from '../../services/vendorApi/http';
 import { registerVendorPushToken } from '../../services/vendorApi/push';
@@ -17,18 +16,36 @@ import {
   type EnableOutcome,
 } from './pushRules';
 
-// Foreground pushes show as a banner. Set once when this module loads, before any notification can arrive.
-if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowAlert: true, shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
-  });
+type NotificationsModule = typeof import('expo-notifications');
+let cached: NotificationsModule | null | undefined;
+
+/**
+ * Loads expo-notifications on demand. An old native build without the module (or any load failure) returns null so no
+ * screen ever crashes: callers treat null as "push not available on this build".
+ */
+async function loadNotifications(): Promise<NotificationsModule | null> {
+  if (Platform.OS === 'web') return null;
+  if (cached !== undefined) return cached;
+  try {
+    // require() inside try: a missing native module throws here, not when the screen loads.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const mod = require('expo-notifications') as NotificationsModule;
+    // Foreground pushes show as a banner.
+    mod.setNotificationHandler({
+      handleNotification: async () => ({ shouldShowAlert: true, shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) as any,
+    });
+    cached = mod;
+  } catch {
+    cached = null;
+  }
+  return cached;
 }
 
 export function resolveEasProjectId(): string | null {
   return easProjectIdFrom(Constants.expoConfig) ?? easProjectIdFrom(Constants.easConfig);
 }
 
-async function ensureAndroidChannel(): Promise<void> {
+async function ensureAndroidChannel(Notifications: NotificationsModule): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(ORDER_UPDATES_CHANNEL.id, {
     name: ORDER_UPDATES_CHANNEL.name,
@@ -40,9 +57,11 @@ async function ensureAndroidChannel(): Promise<void> {
 
 export async function enableOrderUpdates(): Promise<EnableOutcome> {
   if (Platform.OS === 'web') return { kind: 'unsupported' };
+  const Notifications = await loadNotifications();
+  if (!Notifications) return { kind: 'unsupported' };
   const projectId = resolveEasProjectId();
   try {
-    await ensureAndroidChannel();
+    await ensureAndroidChannel(Notifications);
     const current = await Notifications.getPermissionsAsync();
     const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
     if (!permission.granted) return { kind: 'denied' };

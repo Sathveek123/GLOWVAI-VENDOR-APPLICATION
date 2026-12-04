@@ -15,7 +15,7 @@ export const ORDER_UPDATES_CHANNEL = {
   name: 'Order updates',
   description: 'Order status, delivery alerts and refunds',
   importance: 4,
-  lightColor: '#0057FB',
+  lightColor: '#0057FB', // Colors.primary; a literal because this file must load in Node tests without the theme
 } as const;
 
 /** The token kinds the shop server accepts on POST /api/shop/notifications/token. */

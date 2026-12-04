@@ -18,7 +18,11 @@
     },
     "android": {
       "package": "com.glowvai.vendor",
-      "userInterfaceStyle": "light"
+      "userInterfaceStyle": "light",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "androidStatusBar": {
       "backgroundColor": "#FFFFFF",
@@ -34,6 +38,12 @@
         "expo-notifications",
         {
           "color": "#0057FB"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "GlowVai Seller uses your phone's position once to save your store location, so nearby orders reach your shop."
         }
       ]
     ],

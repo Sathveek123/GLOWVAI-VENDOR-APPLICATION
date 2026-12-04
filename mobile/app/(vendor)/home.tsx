@@ -445,7 +445,7 @@ const s = StyleSheet.create({
 
   availability: { padding: Spacing.lg },
   availabilityOn: { borderColor: Colors.successBorder, backgroundColor: Colors.successLight },
-  availabilityOff: { borderColor: Colors.borderStrong, backgroundColor: '#EEF1F6' },
+  availabilityOff: { borderColor: Colors.borderStrong, backgroundColor: Colors.surface },
   availabilityWarn: { borderColor: Colors.warningBorder, backgroundColor: Colors.warningLight },
   availabilityDanger: { borderColor: Colors.dangerBorder, backgroundColor: Colors.dangerLight },
   availabilityRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },

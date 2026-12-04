@@ -22,7 +22,12 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION"
-      ]
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBnoALeig5N1NnsBijm23oaATTfcNHqwXg"
+        }
+      }
     },
     "androidStatusBar": {
       "backgroundColor": "#FFFFFF",

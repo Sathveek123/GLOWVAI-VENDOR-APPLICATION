@@ -29,3 +29,11 @@ test('locked fields are read from the list', () => {
   assert.ok(isLocked(['operatingHours'], 'operatingHours'));
   assert.ok(!isLocked(undefined, 'coordinates'));
 });
+
+test('store map region is centred on the position', async () => {
+  const { storeMapRegion } = await import('../../src/features/profile/storeSettings.ts');
+  const r = storeMapRegion({ latitude: 12.9, longitude: 77.5 });
+  assert.equal(r.latitude, 12.9);
+  assert.equal(r.longitude, 77.5);
+  assert.ok(r.latitudeDelta > 0 && r.longitudeDelta > 0);
+});

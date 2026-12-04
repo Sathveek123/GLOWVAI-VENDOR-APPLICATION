@@ -119,7 +119,7 @@ export default function OrderDetailScreen() {
     key === 'PREPARING' ? (
       <Button label="Pack this order" icon="basket-outline" onPress={() => router.push({ pathname: '/(vendor)/pack-order', params: { orderId: order.orderId } } as never)} />
     ) : key === 'PACKED' || key === 'READY' || key === 'RIDER_ASSIGNED' ? (
-      <Button label="Show pickup code" icon="keypad-outline" onPress={() => router.push({ pathname: '/(vendor)/ready-pickup', params: { orderId: order.orderId } } as never)} />
+      <Button label={key === 'PACKED' ? 'Ready for pickup' : 'Show pickup code'} icon={key === 'PACKED' ? 'checkmark-done-outline' : 'keypad-outline'} onPress={() => router.push({ pathname: '/(vendor)/ready-pickup', params: { orderId: order.orderId } } as never)} />
     ) : undefined;
 
   const closed = key === 'OUT_FOR_DELIVERY' || key === 'DELIVERED' || key === 'CANCELLED';

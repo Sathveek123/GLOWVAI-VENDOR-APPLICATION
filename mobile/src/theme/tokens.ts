@@ -9,6 +9,7 @@ export const Colors = {
   primaryPressed: '#0046CC', // Pressed State Blue
   primaryLight: '#EEF4FF',   // Soft Blue Highlight (Selected Chips, Light Backings)
   primaryBorder: '#C7DAFE',  // Light Blue Borders
+  storePin: '#0D9488',       // Map pin for a store (teal; rider pin is blue, customer pin is navy)
 
   // Canvas & Surfaces
   background: '#FFFFFF',     // Pure White Screen Background

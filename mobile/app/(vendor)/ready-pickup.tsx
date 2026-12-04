@@ -5,11 +5,16 @@
  * Nothing here changes an order: GlowVai assigns the rider and records the pickup.
  * File: mobile/app/(vendor)/ready-pickup.tsx
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Spacing } from '../../src/theme/tokens';
-import type { Order } from '../../src/store/useVendorStore';
+import useVendorStore, { normalizeOrder, type Order } from '../../src/store/useVendorStore';
+import { ordersApi } from '../../src/services/vendorApi/orders';
+import { VendorApiError, friendlyError } from '../../src/services/vendorApi/http';
+import { soundService } from '../../src/services/sound';
+import { Button } from '../../src/ui';
+import { withTimeout } from '../../src/features/orders';
 import ScreenShell from '../../src/components/ScreenShell';
 import { SyncNotice, refreshOrdersNow, useOrdersDemand, useOrdersSync } from '../../src/features/orders';
 import OrderCard from '../../src/features/orders/OrderCard';
@@ -40,6 +45,41 @@ export default function ReadyForPickupScreen() {
   const focusKey = focus ? orderStateKey(focus) : null;
   const focusPacked = !!focus && tabOf(focus) === 'packed';
 
+  const upsertOrder = useVendorStore(st => st.upsertOrder);
+  const [readying, setReadying] = useState(false);
+  const [readyError, setReadyError] = useState('');
+  const inflight = useRef(false);
+
+  const markReady = async () => {
+    if (!focus || inflight.current) return;
+    inflight.current = true;
+    setReadying(true);
+    setReadyError('');
+    try {
+      const res = await withTimeout(ordersApi.ready(focus.orderId), 20_000);
+      upsertOrder(res.order ? normalizeOrder(res.order) : { ...focus, status: 'READY_FOR_PICKUP', updatedAt: Date.now() });
+      if (!res.order) void refreshOrdersNow();
+      soundService.playSuccessDing();
+    } catch (err) {
+      const code = err instanceof VendorApiError ? err.code : '';
+      if (code === 'ORDER_CANCELLED') {
+        void refreshOrdersNow({ full: true });
+      } else if (err instanceof Error && err.name === 'TimeoutError') {
+        // The answer may have been lost: look at the order again instead of guessing.
+        setReadyError('GlowVai did not answer in time. Check the order status, then press the button again if it is still Packed.');
+        void refreshOrdersNow();
+      } else {
+        if (code === 'INVALID_STATE') void refreshOrdersNow();
+        setReadyError(friendlyError(err));
+      }
+    } finally {
+      inflight.current = false;
+      setReadying(false);
+    }
+  };
+
+  const needsReady = !!focus && focus.status === 'PACKED' && focusKey !== 'CANCELLED';
+
   const onRefresh = async () => {
     setRefreshing(true);
     await refreshOrdersNow();
@@ -60,9 +100,9 @@ export default function ReadyForPickupScreen() {
       {focus && focusPacked ? (
         <>
           {focus.status === 'READY_FOR_PICKUP' ? <PickupCodeCard order={focus} /> : (
-            <Banner tone="info" title="Not ready for pickup yet" message="The pickup code appears once GlowVai marks this order ready for the rider." />
+            <Banner tone="info" title="Packed, not yet ready for the rider" message="When the order is packed, press Ready for pickup below. The pickup code then appears and GlowVai sends a rider." />
           )}
-          <DispatchCard order={focus} />
+          {focus.status === 'PACKED' ? null : <DispatchCard order={focus} />}
           <HandoverChecklist />
         </>
       ) : null}
@@ -82,6 +122,7 @@ export default function ReadyForPickupScreen() {
       header={focus ? orderHeader(focus, 'Ready for pickup') : { title: 'Ready for pickup', subtitle: sync.hasLoaded ? `${waiting.length} waiting` : undefined, showBack: true }}
       scroll={false}
       backgroundColor={Colors.surface}
+      stickyFooter={needsReady ? <Button label="Ready for pickup, tell the rider" icon="checkmark-done-outline" loading={readying} onPress={markReady} /> : undefined}
     >
       <FlatList
         data={waiting}

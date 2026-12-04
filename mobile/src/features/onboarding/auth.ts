@@ -1,7 +1,7 @@
 /**
  * Store sign-in with Firebase Auth email + password (project glowvai-38bde).
  *
- * Phone number + SMS code sign-in needs a paid SMS plan, so it is not available yet.
+ * Phone number + SMS code sign-in is in phoneAuth.ts; this file is the email + password side.
  * Every failure is turned into plain copy by authErrorMessage(); raw Firebase messages
  * ("Firebase: Error (auth/...)") are never shown.
  */
@@ -19,7 +19,7 @@ import { getFirebaseAuth } from '../../config/firebase';
 import { PASSWORD_MIN } from './validation';
 
 export const PHONE_SIGN_IN_NOTE =
-  'Signing in with a mobile number and SMS code is not available yet. Use your email address and password.';
+  'Prefer your phone? Go back and sign in with your mobile number and an SMS code. It opens the same store.';
 
 const COPY: Record<string, string> = {
   'auth/wrong-password': 'That password is not right. Try again, or reset it.',

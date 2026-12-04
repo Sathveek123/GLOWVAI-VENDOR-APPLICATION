@@ -6,7 +6,7 @@
  * Contract: docs/VENDOR_API.md.
  */
 import { getFirebaseAuth } from '../../config/firebase';
-import { ENV } from '../../config/env';
+import { ENV, CLIENT_HEADERS } from '../../config/env';
 import { describeFailure, FAILURE_COPY, NOT_AVAILABLE_CODE } from './errorRules';
 
 /** A failed call, with copy that is safe to show the vendor as is. */
@@ -60,6 +60,7 @@ export async function vendorFetch<T>(path: string, init: { method?: string; body
     res = await fetch(`${baseUrl()}${path}`, {
       method: init.method ?? 'GET',
       headers: {
+        ...CLIENT_HEADERS,
         Authorization: `Bearer ${token}`,
         ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },

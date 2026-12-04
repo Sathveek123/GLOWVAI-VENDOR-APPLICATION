@@ -1,5 +1,6 @@
 /**
- * Store sign-in: Firebase email + password (project glowvai-38bde).
+ * Store sign-in (project glowvai-38bde): mobile number + SMS code first, or email + password for accounts that have one.
+ * Both open the same store: the Firebase uid is the vendor id here and on the vendor website.
  * After sign-in the splash router (app/index.tsx) decides the next screen.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -13,13 +14,15 @@ import {
   Button,
   LinkButton,
   PasswordField,
+  Segmented,
   TextField,
   useDocumentTitle,
   useLayout,
   SellerColors as C,
   S,
 } from '../../src/features/onboarding/kit';
-import { authErrorMessage, PHONE_SIGN_IN_NOTE, signIn } from '../../src/features/onboarding/auth';
+import { PhoneCodeFlow } from '../../src/features/onboarding/PhoneCodeFlow';
+import { authErrorMessage, signIn } from '../../src/features/onboarding/auth';
 import { validateEmail } from '../../src/features/onboarding/validation';
 import { authReady } from '../../src/services/session';
 import { clearVendorMe } from '../../src/services/vendorApi/account';
@@ -29,6 +32,7 @@ export default function LoginScreen() {
   const { isPhone } = useLayout();
   useDocumentTitle('Sign in');
 
+  const [method, setMethod] = useState<'Phone' | 'Email'>('Phone');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -70,12 +74,26 @@ export default function LoginScreen() {
   return (
     <AuthFrame
       title="Sign in to your store"
-      lead="Use the email and password of your GlowVai Seller account."
+      lead={method === 'Phone' ? 'Use the mobile number on your GlowVai store. It is the same sign-in as on the website.' : 'Use the email and password of your GlowVai Seller account.'}
       testID="login"
       below={
-        <AuthLinkRow text="New to GlowVai?" link="Create a store account" onPress={() => router.push('/(auth)/register')} testID="login-register" />
+        <AuthLinkRow text="New to GlowVai? Sign in with your phone, or" link="create an account with email" onPress={() => router.push('/(auth)/register')} testID="login-register" />
       }
     >
+      <Segmented label="Sign in with" options={['Phone', 'Email'] as const} value={method} onChange={m => { setMethod(m); setError(''); }} />
+      <View style={{ height: S.lg }} />
+
+      {method === 'Phone' ? (
+        <PhoneCodeFlow
+          mode="signin"
+          submitLabel="Sign in"
+          onDone={() => {
+            clearVendorMe();
+            router.replace('/');
+          }}
+        />
+      ) : (
+      <>
       {error ? <Banner tone="error" message={error} /> : null}
 
       <TextField
@@ -121,11 +139,8 @@ export default function LoginScreen() {
       </View>
 
       <Button label="Sign in" onPress={submit} loading={busy} testID="login-submit" />
-
-      <View style={st.note}>
-        <Ionicons name="phone-portrait-outline" size={18} color={C.textSecondary} style={st.noteIcon} />
-        <Text style={st.noteText}>{PHONE_SIGN_IN_NOTE}</Text>
-      </View>
+      </>
+      )}
     </AuthFrame>
   );
 }

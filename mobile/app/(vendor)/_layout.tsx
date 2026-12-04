@@ -16,12 +16,12 @@
  * at >= 1024px a left sidebar with the same tabs.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, Text, useWindowDimensions } from 'react-native';
-import { Tabs, useRouter } from 'expo-router';
+import { View, ActivityIndicator, StyleSheet, Text, useWindowDimensions, BackHandler, Platform } from 'react-native';
+import { Tabs, useRouter, usePathname } from 'expo-router';
 import { onAuthStateChanged } from 'firebase/auth';
 import { getFirebaseAuth } from '../../src/config/firebase';
 import { clearVendorMe, useVendorMe, type VendorState } from '../../src/services/vendorApi/account';
-import { VendorTabBar, VendorSidebar, TAB_ROUTE_NAMES } from '../../src/components/MobileBottomNav';
+import { VendorTabBar, VendorSidebar, TAB_ROUTE_NAMES, routeNameFromPath } from '../../src/components/MobileBottomNav';
 import { Colors, Breakpoints, Spacing } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
 import { IncomingOfferHost, configureSync, stopSync } from '../../src/features/orders';
@@ -133,8 +133,32 @@ function useApprovedVendorGate() {
   return { gate, error, retry };
 }
 
+/**
+ * Android back button: from a tab other than Home it goes to Home; from Home it exits the app;
+ * from a deeper screen it goes back one screen (the navigator's own history).
+ */
+function useTabBackButton(active: boolean) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const routeRef = useRef('home');
+  routeRef.current = routeNameFromPath(pathname);
+  useEffect(() => {
+    if (!active || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const route = routeRef.current;
+      if (TAB_ROUTE_NAMES.includes(route) && route !== 'home') {
+        router.navigate('/(vendor)/home');
+        return true;
+      }
+      return false; // Home exits; deeper screens use the default back.
+    });
+    return () => sub.remove();
+  }, [active, router]);
+}
+
 export default function VendorLayout() {
   const { gate, error, retry } = useApprovedVendorGate();
+  useTabBackButton(gate === 'open');
   const { width } = useWindowDimensions();
   const isDesktop = width >= Breakpoints.desktop;
 
@@ -165,7 +189,7 @@ export default function VendorLayout() {
         <Tabs
           initialRouteName="home"
           backBehavior="history"
-          tabBar={() => (isDesktop ? null : <VendorTabBar />)}
+          tabBar={props => (isDesktop ? null : <VendorTabBar state={props.state} navigation={props.navigation as any} />)}
           screenOptions={({ route }) => ({
             headerShown: false,
             // Tabs keep their state; every other screen opens fresh each time.

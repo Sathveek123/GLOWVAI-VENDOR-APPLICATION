@@ -30,11 +30,12 @@ export function useOnboardingGate(): OnboardingGate {
     const user = await authReady();
     if (!active.current) return;
     if (!user) return router.replace(LOGIN_ROUTE);
-    if (!user.emailVerified) return router.replace(VERIFY_ROUTE);
     await claimDrafts(user.uid);
     try {
       const me = await loadVendorMe();
       if (!active.current) return;
+      // Email accounts must verify the email; a phone sign-in is verified by its SMS code.
+      if (!!user.email && !user.emailVerified && !me.account.verified) return router.replace(VERIFY_ROUTE);
       if (!canEditApplication(me.vendor.state)) return router.replace(routeForState(me.vendor.state) as never);
       setGate({ status: 'ready', me, user });
     } catch (e) {

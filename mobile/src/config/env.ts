@@ -30,6 +30,12 @@ export const ENV = {
   },
 } as const;
 
+/**
+ * Sent on every call to the GlowVai servers, so server logs and the vendor record can tell this app from the
+ * vendor website. A label, not a credential: it unlocks nothing (shop lib/vendor/clientSource.ts).
+ */
+export const CLIENT_HEADERS = { 'X-Glowvai-Client': 'vendor-app' } as const;
+
 export interface ConfigIssue {
   /** The environment variable at fault. */
   key: string;

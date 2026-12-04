@@ -575,7 +575,7 @@ const st = StyleSheet.create({
   chipOwn: { borderColor: C.primaryBorder, backgroundColor: C.primaryLight, paddingRight: S.md },
   chipText: { fontFamily: FontFamily.semibold, fontSize: 15, color: C.textPrimary, fontVariant: ['tabular-nums'] },
   chipTag: { fontSize: 12, color: C.infoText },
-  chipRemove: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  chipRemove: { width: 28, height: 28, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: S.sm },
   addBtn: { marginTop: 26, minWidth: 88 },
 });

@@ -25,20 +25,15 @@ import { Colors, Spacing as S } from '../../theme/tokens';
 import { FontFamily, TypeScale } from '../../theme/typography';
 import { Button } from '../onboarding/kit';
 
-export const CARD_RADIUS = 14;
+export const CARD_RADIUS = 16;
 /** Scrim behind sheets: the token text colour at 45% opacity. */
 const SCRIM = 'rgba(15, 23, 42, 0.45)';
 
 export const cardStyle: ViewStyle = {
   backgroundColor: Colors.card,
   borderRadius: CARD_RADIUS,
-  borderWidth: StyleSheet.hairlineWidth,
+  borderWidth: 1,
   borderColor: Colors.border,
-  shadowColor: Colors.textPrimary,
-  shadowOpacity: 0.04,
-  shadowRadius: 6,
-  shadowOffset: { width: 0, height: 1 },
-  elevation: 1,
 };
 
 // ── Product photo ────────────────────────────────────────────────────────────

@@ -196,7 +196,7 @@ const s = StyleSheet.create({
     gap: S.md,
     minHeight: 64,
     padding: S.lg,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.primaryBorder,

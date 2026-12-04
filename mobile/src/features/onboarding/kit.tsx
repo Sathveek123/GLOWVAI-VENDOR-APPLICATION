@@ -25,7 +25,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Wordmark from '../../components/Wordmark';
+import Wordmark, { GlowRing } from '../../components/Wordmark';
 import { Colors, BorderRadii, Shadows } from '../../theme/tokens';
 import { FontFamily } from '../../theme/typography';
 
@@ -67,17 +67,21 @@ export function SellerHeader({
   onBack,
   right,
   maxWidth = FORM_MAX,
+  tone = 'light',
 }: {
   onBack?: () => void;
   right?: React.ReactNode;
   maxWidth?: number;
+  /** 'blue' draws the bar flat brand blue (sign-in screens). */
+  tone?: 'light' | 'blue';
 }) {
+  const blue = tone === 'blue';
   const insets = useSafeAreaInsets();
   const { isPhone } = useLayout();
   // Some Android windows report no top inset; fall back to the status bar height so the header never sits under the clock.
   const top = Platform.OS === 'android' ? insets.top || StatusBar.currentHeight || 0 : insets.top;
   return (
-    <View style={[h.bar, { paddingTop: top }]}>
+    <View style={[h.bar, blue && h.barBlue, { paddingTop: top }]}>
       <View style={[h.inner, { maxWidth: maxWidth + (isPhone ? S.lg : S.xl) * 2, paddingHorizontal: isPhone ? S.sm : S.lg }]}>
         {onBack ? (
           <Pressable
@@ -85,15 +89,15 @@ export function SellerHeader({
             accessibilityRole="button"
             accessibilityLabel="Go back"
             hitSlop={4}
-            style={({ pressed }) => [h.iconBtn, pressed && { backgroundColor: C.surface }]}
+            style={({ pressed }) => [h.iconBtn, pressed && { backgroundColor: blue ? 'rgba(255,255,255,0.16)' : C.surface }]}
           >
-            <Ionicons name="arrow-back" size={22} color={C.textPrimary} />
+            <Ionicons name="arrow-back" size={22} color={blue ? C.textOnPrimary : C.textPrimary} />
           </Pressable>
         ) : (
           <View style={{ width: S.sm }} />
         )}
         <View style={h.brand}>
-          <Wordmark size={20} suffix="Seller" />
+          {blue ? <Wordmark size={20} suffix="Seller" color={C.textOnPrimary} accent={C.textOnPrimary} /> : <Wordmark size={20} suffix="Seller" />}
         </View>
         <View style={h.right}>{right}</View>
       </View>
@@ -103,6 +107,7 @@ export function SellerHeader({
 
 const h = StyleSheet.create({
   bar: { backgroundColor: C.background, borderBottomWidth: 1, borderBottomColor: C.border },
+  barBlue: { backgroundColor: C.primary, borderBottomWidth: 0 },
   inner: { width: '100%', alignSelf: 'center', height: 56, flexDirection: 'row', alignItems: 'center' },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', marginLeft: S.xs, flexShrink: 1 },
@@ -205,8 +210,8 @@ const f = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingBottom: S.xxl },
   content: { width: '100%', alignSelf: 'center' },
-  title: { fontFamily: FontFamily.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: C.textPrimary },
-  titleLarge: { fontSize: 28, lineHeight: 34 },
+  title: { fontFamily: FontFamily.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: C.textPrimary },
+  titleLarge: { fontSize: 24, lineHeight: 30 },
   description: { fontSize: 15, lineHeight: 22, color: C.textSecondary, marginTop: S.sm, marginBottom: S.xl },
   footer: { backgroundColor: C.background, borderTopWidth: 1, borderTopColor: C.border, paddingTop: S.md },
 });
@@ -881,7 +886,11 @@ export function AuthFrame({
   const { isPhone } = useLayout();
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={f.root} testID={testID}>
-      <SellerHeader onBack={onBack} right={headerRight} maxWidth={440} />
+      <SellerHeader onBack={onBack} right={headerRight} maxWidth={440} tone="blue" />
+      <View style={af.hero}>
+        <GlowRing size={72} tone="light" />
+        <Text style={af.heroTag}>Your store, run from your phone</Text>
+      </View>
       <KeyboardAvoidingView style={f.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={[af.scroll, { paddingHorizontal: isPhone ? S.lg : S.xl }]}
@@ -904,7 +913,9 @@ export function AuthFrame({
 }
 
 const af = StyleSheet.create({
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: S.xxl },
+  hero: { backgroundColor: C.primary, alignItems: 'center', gap: S.sm, paddingTop: S.sm, paddingBottom: S.xl },
+  heroTag: { fontFamily: FontFamily.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)' },
+  scroll: { flexGrow: 1, justifyContent: 'flex-start', paddingVertical: S.xl },
   col: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   lead: { fontSize: 15, lineHeight: 22, color: C.textSecondary, marginTop: S.sm, marginBottom: S.xl },
   below: { marginTop: S.lg, alignItems: 'center', gap: S.xs },

@@ -12,10 +12,10 @@ export const Colors = {
 
   // Canvas & Surfaces
   background: '#FFFFFF',     // Pure White Screen Background
-  surface: '#F4F6FA',        // Slate Tint for Page Sections & Input Fills
+  surface: '#F6F8FC',        // Flat page tint, same family as the vendor site
   card: '#FFFFFF',           // Crisp White Card Container
-  canvas: '#F4F6FA',         // Page canvas behind white cards (same value as surface)
-  border: '#E2E8F0',         // Clean Border
+  canvas: '#F6F8FC',         // Flat page canvas behind white cards (same value as surface)
+  border: '#E3E9F3',         // Hairline border
   borderStrong: '#CBD5E1',   // Secondary button outline, dividers that must stay visible
 
   // Typography Contrast (WCAG AA Compliant)
@@ -36,10 +36,10 @@ export const Colors = {
   successBorder: '#BBF7D0',
   successText: '#067647',    // Green text on white or green tint (AA)
 
-  warning: '#B45309',        // Amber (Low Stock, Countdown Timers)
-  warningLight: '#FFFBEB',   // Amber Tint
-  warningBorder: '#FDE68A',
-  warningText: '#92400E',    // Amber text on amber tint (AA)
+  warning: '#475569',        // Neutral slate (no warm colours): cautions, timers
+  warningLight: '#F1F5F9',   // Slate tint
+  warningBorder: '#CBD5E1',
+  warningText: '#334155',    // Slate text on slate tint (AA)
 
   danger: '#DC2626',         // Red (Cancel, Out of Stock, Rejection)
   dangerLight: '#FEF2F2',    // Red Tint
@@ -67,9 +67,9 @@ export const Spacing = {
 };
 
 export const BorderRadii = {
-  input: 8,
-  button: 10,
-  card: 12,
+  input: 12,
+  button: 12,
+  card: 16,
   sheet: 16,
   pill: 999,
 };
@@ -79,9 +79,9 @@ export const Shadows = {
   card: {
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
+    shadowOpacity: 0.02,
+    shadowRadius: 2,
+    elevation: 0,
   },
   raised: {
     shadowColor: '#0F172A',

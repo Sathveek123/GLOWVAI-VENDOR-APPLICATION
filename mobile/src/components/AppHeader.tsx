@@ -24,6 +24,7 @@ import { useRouter, usePathname } from 'expo-router';
 import { Colors, Spacing, BorderRadii, Breakpoints } from '../theme/tokens';
 import { FontFamily } from '../theme/typography';
 import { isTabRootPath } from './MobileBottomNav';
+import { GlowRing } from './Wordmark';
 
 export interface AppHeaderProps {
   title?: string;
@@ -33,6 +34,8 @@ export interface AppHeaderProps {
   leftSlot?: React.ReactNode;
   rightActions?: React.ReactNode;
   variant?: 'default' | 'large' | 'search';
+  /** Store identity bar: Glow Ring avatar, store name, live dot and one meta line. Replaces title/subtitle. */
+  store?: { name: string; meta?: string; live?: 'live' | 'offline' | 'unknown' };
   showBell?: boolean;
   unreadBellCount?: number;
   onBellPress?: () => void;
@@ -65,6 +68,7 @@ export default function AppHeader({
   leftSlot,
   rightActions,
   variant = 'default',
+  store,
   showBell = false,
   unreadBellCount = 0,
   onBellPress,
@@ -143,6 +147,22 @@ export default function AppHeader({
                 </Pressable>
               ) : null}
             </View>
+          ) : store ? (
+            <View style={s.storeRow} testID="header-store">
+              <GlowRing letter={store.name.trim().charAt(0) || 'G'} size={40} />
+              <View style={s.storeText}>
+                <View style={s.storeNameRow}>
+                  <Text style={s.storeName} numberOfLines={1} accessibilityRole="header">{store.name}</Text>
+                  {store.live && store.live !== 'unknown' ? (
+                    <View style={s.liveWrap} accessibilityLabel={store.live === 'live' ? 'Live' : 'Offline'}>
+                      <View style={[s.liveDot, store.live === 'live' ? s.liveDotOn : s.liveDotOff]} />
+                      <Text style={[s.liveText, store.live === 'live' && { color: Colors.successText }]}>{store.live === 'live' ? 'Live' : 'Offline'}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                {store.meta ? <Text style={s.subtitle} numberOfLines={1}>{store.meta}</Text> : null}
+              </View>
+            </View>
           ) : variant === 'large' ? null : (
             <>
               {title ? (
@@ -176,11 +196,7 @@ export default function AppHeader({
                   testID="header-bell-button"
                 >
                   <Ionicons name="notifications-outline" size={22} color={Colors.textPrimary} />
-                  {unreadBellCount > 0 ? (
-                    <View style={s.badge}>
-                      <Text style={s.badgeText}>{unreadBellCount > 9 ? '9+' : unreadBellCount}</Text>
-                    </View>
-                  ) : null}
+                  {unreadBellCount > 0 ? <View style={s.bellDot} /> : null}
                 </Pressable>
               ) : null}
             </>
@@ -243,12 +259,22 @@ const s = StyleSheet.create({
   },
   pressed: { backgroundColor: Colors.surface },
   title: {
-    fontFamily: FontFamily.semibold,
-    fontSize: 18,
+    fontFamily: FontFamily.bold,
+    fontSize: 17,
     lineHeight: 24,
     color: Colors.textPrimary,
     letterSpacing: -0.2,
   },
+  storeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  storeText: { flex: 1, minWidth: 0 },
+  storeNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  storeName: { flexShrink: 1, fontFamily: FontFamily.bold, fontSize: 16, lineHeight: 22, color: Colors.textPrimary, letterSpacing: -0.2 },
+  liveWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  liveDotOn: { backgroundColor: Colors.success },
+  liveDotOff: { backgroundColor: Colors.textMuted },
+  liveText: { fontFamily: FontFamily.semibold, fontSize: 12, lineHeight: 16, color: Colors.textMuted },
+  bellDot: { position: 'absolute', top: 10, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.primary, borderWidth: 2, borderColor: Colors.card },
   subtitle: {
     fontFamily: FontFamily.regular,
     fontSize: 12,

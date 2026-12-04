@@ -280,20 +280,20 @@ export const kit = StyleSheet.create({
 });
 
 const shadow = Platform.select<ViewStyle>({
-  web: { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' } as any,
-  default: { shadowColor: Colors.textPrimary, shadowOpacity: 0.04, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  web: {},
+  default: {},
 });
 
 const k = StyleSheet.create({
   card: {
     backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    borderWidth: 1,
     borderColor: Colors.border,
     ...shadow,
   },
   cardPad: { padding: Spacing.lg },
-  sectionLabel: { ...TypeScale.bodyStrong, color: Colors.textSecondary, marginTop: Spacing.sm, marginBottom: -Spacing.xs, paddingHorizontal: Spacing.xs },
+  sectionLabel: { ...TypeScale.label, textTransform: 'uppercase', letterSpacing: 0.8, color: Colors.textMuted, marginTop: Spacing.md, marginBottom: -Spacing.xs, paddingHorizontal: Spacing.xs },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.md, paddingHorizontal: Spacing.lg, minHeight: 52 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },

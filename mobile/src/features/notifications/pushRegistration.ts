@@ -1,7 +1,7 @@
 /**
  * Turns on order-update push notifications for the vendor. Called only from the "Turn on order updates" button, never
  * on load. Steps: check the EAS project id, set up the Android channel, ask for permission, get the Expo push token and
- * send it to the server (POST /api/vendor/push-token with the vendor's Firebase ID token, as tokenType EXPO).
+ * send it to the server (POST /api/vendor/push-token with the vendor's Firebase ID token, as tokenType EXPO, or FCM when the build has no EAS project id).
  */
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
@@ -41,13 +41,20 @@ async function ensureAndroidChannel(): Promise<void> {
 export async function enableOrderUpdates(): Promise<EnableOutcome> {
   if (Platform.OS === 'web') return { kind: 'unsupported' };
   const projectId = resolveEasProjectId();
-  if (!projectId) return { kind: 'not-set-up' };
   try {
     await ensureAndroidChannel();
     const current = await Notifications.getPermissionsAsync();
     const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
     if (!permission.granted) return { kind: 'denied' };
 
+    if (!projectId) {
+      // No EAS project id in this build: use the phone's own FCM token (the shop sends vendor offers to FCM tokens too).
+      if (Platform.OS !== 'android') return { kind: 'not-set-up' };
+      const native = await Notifications.getDevicePushTokenAsync();
+      if (typeof native.data !== 'string' || native.data.length < 20) return { kind: 'not-set-up' };
+      await registerVendorPushToken({ token: native.data, tokenType: 'FCM' });
+      return { kind: 'registered' };
+    }
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     if (!isExpoPushToken(token)) return { kind: 'failed', message: 'This device did not give a push token.' };
 

@@ -51,9 +51,11 @@ export async function resolveStartRoute(force = false): Promise<StartRoute> {
   const user = await authReady();
   if (!user) return { route: LOGIN_ROUTE };
   await claimDrafts(user.uid);
-  if (!user.emailVerified) return { route: VERIFY_ROUTE };
+  // Email accounts must verify the email; a phone sign-in is verified by its SMS code (the server says which: account.verified).
+  const unverified = !!user.email && !user.emailVerified;
   try {
-    const { vendor } = await loadVendorMe(force);
+    const { account, vendor } = await loadVendorMe(force);
+    if (unverified && !account.verified) return { route: VERIFY_ROUTE };
     await cacheStatus(toApplicationStatus(vendor.state));
     const resume = vendor.state === 'NO_APPLICATION' ? await getResumeStep() : null;
     return { route: routeForState(vendor.state, resume) };

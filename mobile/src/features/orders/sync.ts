@@ -5,8 +5,8 @@
  *  - First load without `since` (the server replaces the lists), then `since = serverTime - 5000`
  *    and the results are merged by orderId; `removed` ids are dropped.
  *  - Polls only while the app is in the foreground, a screen that shows orders is focused
- *    (useOrdersDemand) and a vendor is signed in: every 20 s while the store is online,
- *    every 60 s while it is offline. Never faster. Nothing runs in the background.
+ *    (useOrdersDemand) and a vendor is signed in: every 5 s while the store is online (the shop site polls at 5 s too),
+ *    every 15 s while it is offline. Never faster. Nothing runs in the background.
  *  - After a failure it waits 40 s, 80 s, 160 s, then 5 minutes at most, keeps the last good
  *    list, and the screens show a quiet "Couldn't refresh · Retry" line.
  *
@@ -24,8 +24,8 @@ import { ordersApi } from '../../services/vendorApi/orders';
 import { accountApi, loadVendorMe, updateVendorMe } from '../../services/vendorApi/account';
 import { VendorApiError, friendlyError } from '../../services/vendorApi/http';
 
-const ONLINE_POLL_MS = 20_000;
-const OFFLINE_POLL_MS = 60_000;
+const ONLINE_POLL_MS = 5_000;
+const OFFLINE_POLL_MS = 15_000;
 const FIRST_BACKOFF_MS = 40_000;
 const MAX_BACKOFF_MS = 5 * 60_000;
 /** A Retry or pull-to-refresh is ignored if the last poll started less than this ago. */

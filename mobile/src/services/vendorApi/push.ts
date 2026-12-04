@@ -1,6 +1,6 @@
 /**
  * Push token registration for the vendor app: POST /api/vendor/push-token with the vendor's Firebase ID token.
- * The body is always { token, tokenType: 'EXPO' } (see tokenRegistrationBody in features/notifications/pushRules.ts).
+ * The body is { token, tokenType: 'EXPO' } for an Expo push token, or { token, tokenType: 'FCM' } for the phone's own FCM token.
  */
 import { vendorFetch } from './http';
 

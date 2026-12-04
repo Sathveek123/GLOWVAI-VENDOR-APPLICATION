@@ -78,6 +78,7 @@ export default function ProfileScreen() {
             <Card padded={false}>
               <InfoRow label="Contact mobile" value={formatContact(app?.contactNumber) || NOT_ADDED} muted={!app?.contactNumber} />
               <InfoRow label="Account email" value={me.account.email || app?.email || NOT_ADDED} />
+              <InfoRow label="Sign-in phone" value={me.account.phone || NOT_ADDED} />
               <InfoRow label="Categories" value={categoriesText(app?.categories) || NOT_ADDED} muted={!app?.categories?.length} />
               <InfoRow label="Opening hours" value={hoursText(app?.operatingHours) || NOT_ADDED} muted={!app?.operatingHours} last />
             </Card>

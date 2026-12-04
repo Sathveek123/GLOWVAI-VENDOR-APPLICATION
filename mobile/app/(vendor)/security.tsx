@@ -8,10 +8,13 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import ScreenShell from '../../src/components/ScreenShell';
 import { Button, Card, InfoRow, Pill, SectionLabel, page } from '../../src/features/money/ui';
-import { Banner, PasswordField } from '../../src/features/onboarding/kit';
+import { Banner, PasswordField, TextField } from '../../src/features/onboarding/kit';
+import { PhoneCodeFlow } from '../../src/features/onboarding/PhoneCodeFlow';
+import { linkEmailPassword } from '../../src/features/onboarding/phoneAuth';
 import { authErrorCode, authErrorMessage, changePassword, sendReset } from '../../src/features/onboarding/auth';
-import { PASSWORD_MIN, validateNewPassword } from '../../src/features/onboarding/validation';
+import { PASSWORD_MIN, validateEmail, validateNewPassword } from '../../src/features/onboarding/validation';
 import { signOutVendor, useAuthUser } from '../../src/services/session';
+import { useVendorMe } from '../../src/services/vendorApi/account';
 import { Colors, Spacing } from '../../src/theme/tokens';
 import { TypeScale } from '../../src/theme/typography';
 
@@ -20,7 +23,32 @@ type Notice = { tone: 'error' | 'success'; text: string } | null;
 export default function SecurityScreen() {
   const router = useRouter();
   const { user } = useAuthUser();
-  const email = user?.email ?? '';
+  const { me, refresh } = useVendorMe();
+  const email = user?.email ?? me?.account.email ?? '';
+  const phone = me?.account.phone ?? user?.phoneNumber ?? '';
+  const [linkEmail, setLinkEmail] = useState('');
+  const [linkPassword, setLinkPassword] = useState('');
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkNotice, setLinkNotice] = useState<Notice>(null);
+
+  // Attaches an email + password to this same account, so the email sign-in opens the same store.
+  const addEmail = async () => {
+    const problem = validateEmail(linkEmail) || validateNewPassword(linkPassword);
+    if (problem) return setLinkNotice({ tone: 'error', text: problem });
+    setLinkBusy(true);
+    setLinkNotice(null);
+    try {
+      await linkEmailPassword(linkEmail, linkPassword);
+      setLinkEmail('');
+      setLinkPassword('');
+      setLinkNotice({ tone: 'success', text: 'Email added. We sent a verification link. It opens the same store.' });
+      void refresh();
+    } catch (e) {
+      setLinkNotice({ tone: 'error', text: authErrorMessage(e) });
+    } finally {
+      setLinkBusy(false);
+    }
+  };
 
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -90,15 +118,41 @@ export default function SecurityScreen() {
       <View style={page.body}>
         <SectionLabel>Your account</SectionLabel>
         <Card padded={false}>
+          <InfoRow label="Mobile number used to sign in" value={phone || 'Not linked'} muted={!phone} right={phone ? <Pill label="Verified" tone="success" /> : undefined} />
           <InfoRow
             label="Email used to sign in"
-            value={email || 'Not available'}
+            value={email || 'Not added'}
             muted={!email}
             right={user ? <Pill label={user.emailVerified ? 'Verified' : 'Not verified'} tone={user.emailVerified ? 'success' : 'warning'} /> : undefined}
             last
           />
         </Card>
 
+        {!phone ? (
+          <>
+            <SectionLabel>Link your phone number</SectionLabel>
+            <Card>
+              <Text style={s.body}>Add a mobile number so the same store opens with an SMS code, here and on the website.</Text>
+              <View style={{ height: Spacing.md }} />
+              <PhoneCodeFlow mode="link" submitLabel="Link this number" onDone={() => void refresh()} />
+            </Card>
+          </>
+        ) : null}
+
+        {!email ? (
+          <>
+            <SectionLabel>Add an email sign-in</SectionLabel>
+            <Card>
+              {linkNotice ? <Banner tone={linkNotice.tone} message={linkNotice.text} /> : null}
+              <TextField label="Email" value={linkEmail} onChangeText={setLinkEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={120} testID="link-email" />
+              <PasswordField label="Password" value={linkPassword} onChangeText={setLinkPassword} helper={`At least ${PASSWORD_MIN} characters.`} autoComplete="new-password" maxLength={128} testID="link-password" />
+              <Button label="Add email" onPress={addEmail} loading={linkBusy} />
+            </Card>
+          </>
+        ) : null}
+
+        {email ? (
+          <>
         <SectionLabel>Change password</SectionLabel>
         <Card>
           {notice ? <Banner tone={notice.tone} message={notice.text} /> : null}
@@ -145,6 +199,9 @@ export default function SecurityScreen() {
           {resetNotice ? <Banner tone={resetNotice.tone} message={resetNotice.text} style={{ marginBottom: 0 }} /> : null}
           <Button label="Email me a reset link" variant="secondary" icon="mail-outline" onPress={sendResetLink} loading={resetBusy} disabled={!email} />
         </Card>
+
+          </>
+        ) : null}
 
         <Card style={{ gap: Spacing.md }}>
           {confirmSignOut ? (

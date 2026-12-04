@@ -28,7 +28,7 @@ import { getResumeStep, seedDraftsFromApplication, setResumeStep } from '../../s
 import { HOME_ROUTE, LOGIN_ROUTE, VERIFY_ROUTE, isApproved } from '../../src/features/onboarding/status';
 import DocumentsPanel from '../../src/features/onboarding/DocumentsPanel';
 import { SELLER_SUPPORT, hasSellerSupport } from '../../src/features/onboarding/support';
-import { useVendorMe, type VendorState } from '../../src/services/vendorApi/account';
+import { loadVendorMe, useVendorMe, type VendorState } from '../../src/services/vendorApi/account';
 import { authReady, signOutVendor } from '../../src/services/session';
 import { FontFamily } from '../../src/theme/typography';
 
@@ -104,7 +104,11 @@ export default function PendingScreen() {
     authReady().then(user => {
       if (!active) return;
       if (!user) return router.replace(LOGIN_ROUTE);
-      if (!user.emailVerified) return router.replace(VERIFY_ROUTE);
+      // Phone accounts have no email to verify; email accounts are checked by the splash router and the gate.
+      if (!!user.email && !user.emailVerified && !user.phoneNumber) {
+        loadVendorMe().then(m => (m.account.verified ? setAuthChecked(true) : router.replace(VERIFY_ROUTE))).catch(() => setAuthChecked(true));
+        return;
+      }
       setAuthChecked(true);
     });
     return () => {

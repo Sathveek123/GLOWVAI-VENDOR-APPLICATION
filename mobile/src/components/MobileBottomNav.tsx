@@ -4,7 +4,7 @@
  *   Phone (< 1024px):  VendorTabBar, a bottom tab bar
  *   Desktop (>= 1024): VendorSidebar, a left sidebar with the same tabs
  *
- * Tabs switch with router.navigate inside an Expo Router <Tabs> navigator, so each tab
+ * Tabs switch through the <Tabs> navigator (phones) or router.navigate (sidebar) inside an Expo Router <Tabs> navigator, so each tab
  * keeps its scroll position and state, and Back follows the visit history.
  *
  * Badges: any screen can put a count on a tab, for example the open-order count on Orders:
@@ -130,8 +130,21 @@ export function useNavBadge(tab: MobileTab, count: number | null | undefined) {
 const badgeText = (n: number) => (n > 99 ? '99+' : String(n));
 
 // ── Phone: bottom tab bar ─────────────────────────────────────────────────────
-export function VendorTabBar() {
-  const router = useRouter();
+/** The parts of the tab navigator's own props the bar uses (so the bar needs no navigation package import). */
+export interface TabBarNavProps {
+  state: { index: number; routes: { key: string; name: string }[] };
+  navigation: {
+    navigate: (name: string) => void;
+    emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented?: boolean };
+  };
+}
+
+/**
+ * Phone tab bar. It switches tabs through the tab navigator itself (navigation.navigate(route name)),
+ * not through a URL, and reads the active tab from the navigator's state, so a tap always lands on
+ * the tab that was tapped and the highlight always matches the screen on show.
+ */
+export function VendorTabBar({ state, navigation }: TabBarNavProps) {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const badges = useBadgeStore(s => s.badges);
@@ -148,9 +161,18 @@ export function VendorTabBar() {
     };
   }, []);
 
-  const route = routeNameFromPath(pathname);
+  const current = state.routes[state.index]?.name ?? routeNameFromPath(pathname);
+  const route = current;
   if (keyboardOpen || FULL_SCREEN_ROUTES.includes(route)) return null;
-  const active = tabForPath(pathname);
+  const active = SECTION_OF[current] ?? tabForPath(pathname);
+
+  const goTo = (tab: NavItem) => {
+    const target = state.routes.find(r => r.name === tab.key);
+    if (!target) return;
+    const event = navigation.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
+    // Re-tapping the tab you are on (at its root) does nothing; from a deeper screen it returns to the tab's root.
+    if (!event.defaultPrevented && current !== tab.key) navigation.navigate(tab.key);
+  };
 
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, Spacing.xs) }]} accessibilityRole="tablist">
@@ -161,10 +183,8 @@ export function VendorTabBar() {
           <Pressable
             key={tab.key}
             testID={`tab-${tab.key}`}
-            onPress={() => {
-              // Re-tapping the tab you are on from a deeper screen returns to the tab's root.
-              if (!on || route !== tab.key) router.navigate(tab.href);
-            }}
+            onPress={() => goTo(tab)}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={count > 0 ? `${tab.label}, ${count} new` : tab.label}

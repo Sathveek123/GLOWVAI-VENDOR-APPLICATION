@@ -35,7 +35,7 @@ import {
   cardStyle,
   useToast,
 } from '../../src/features/catalog/ui';
-import { Banner, PrimaryButton, SecondaryButton } from '../../src/features/orders/ui';
+import { Banner, PrimaryButton, SecondaryButton } from '../../src/ui/orderKit';
 import StockSheet from '../../src/features/catalog/StockSheet';
 
 type ViewKey = 'store' | 'low' | 'paused' | 'not_stocked' | 'all';

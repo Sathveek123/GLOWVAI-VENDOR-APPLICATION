@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing } from '../../theme/tokens';
 import OfferCard, { OfferCardProps } from './OfferCard';
 
-export default function OfferSheet(props: Omit<OfferCardProps, 'variant'> & { visible: boolean }) {
+export default function OfferSheet(props: OfferCardProps & { visible: boolean }) {
   const { visible, ...cardProps } = props;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -33,7 +33,7 @@ export default function OfferSheet(props: Omit<OfferCardProps, 'variant'> & { vi
           {...(Platform.OS === 'web' ? { role: 'dialog', 'aria-label': 'New order offer' } : {})}
         >
           {!wide && <View style={sh.grabber} />}
-          <OfferCard {...cardProps} variant="sheet" />
+          <OfferCard {...cardProps} />
         </View>
       </View>
     </Modal>

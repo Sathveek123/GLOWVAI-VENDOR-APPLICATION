@@ -2,7 +2,7 @@
  * Compatibility layer for older imports of `src/theme`.
  *
  * The single source of truth is `./tokens` (colours, spacing, radii, shadows) and
- * `./typography` (Inter type scale). Every value here is derived from those files so
+ * `./typography` (Roboto type scale). Every value here is derived from those files so
  * there is only one palette. New code should import from `./tokens` and `./typography`.
  */
 import { Colors as T, Spacing as TS, BorderRadii, Shadows as TShadows } from './tokens';

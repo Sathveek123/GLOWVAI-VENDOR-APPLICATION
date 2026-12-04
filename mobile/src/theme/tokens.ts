@@ -49,6 +49,20 @@ export const Colors = {
   dangerBorder: '#FCA5A5',
   dangerText: '#B42318',     // Red text on white or red tint (AA)
 
+  // Order-state accents (cool colours only). Used through OrderStateStyle in src/features/orders/stateStyle.ts.
+  indigo: '#4F46E5',         // Preparing
+  indigoLight: '#EEF2FF',
+  indigoBorder: '#C7D2FE',
+  indigoText: '#3730A3',     // AA on indigoLight
+  teal: '#0D9488',           // Packed, Ready for pickup
+  tealLight: '#F0FDFA',
+  tealBorder: '#99F6E4',
+  tealText: '#0F766E',       // AA on tealLight
+  slate: '#64748B',          // Declined, Expired, pending steps
+  slateLight: '#F1F5F9',
+  slateBorder: '#CBD5E1',
+  slateText: '#475569',      // AA on slateLight
+
   infoText: '#1E3A8A',       // Blue text on primary tint (AA)
 
   // Scrim behind sheets and dialogs
@@ -59,6 +73,28 @@ export const Colors = {
   binText: '#0057FB',
   binBorder: '#C7DAFE',
 };
+
+/** Light tints and AA text colours of the order states (same hexes as the vendor website). Read through OrderStateStyles. */
+export const StateTones = {
+  blueText: '#0B3B8F',
+  offerBg: '#EEF4FF',
+  preparingBg: '#E8ECFF',
+  preparingText: '#3730A3',
+  preparingTint: '#EEF0FF',
+  packedBg: '#E0F5F4',
+  packedText: '#0F5F5C',
+  packedTint: '#E8F7F6',
+  riderBg: '#DCEBFF',
+  riderTint: '#EAF2FF',
+  deliveredText: '#136C3A',
+  deliveredBg: '#E7F7EE',
+  deliveredTint: '#EAF8F0',
+  cancelledText: '#9B2418',
+  cancelledBg: '#FDE8E6',
+  cancelledTint: '#FEF0EE',
+  slateBg: '#EEF1F6',
+  overdueText: '#B42318',
+} as const;
 
 export const Spacing = {
   xs: 4,
@@ -121,7 +157,7 @@ export const Motion = {
 } as const;
 
 export const Typography = {
-  fontFamily: 'Inter_400Regular',
+  fontFamily: 'Roboto_400Regular',
   sizes: {
     xs: 12,
     sm: 14,

@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   fallbackText: {
     fontSize: 13,
     color: Colors.ink,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Roboto_500Medium',
     fontWeight: '600',
   },
 });

@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, TextInput, View, Pressable, Platform } from 'react-native';
 import ScreenShell from '../../src/components/ScreenShell';
 import { Card, LoadingCard, Note, SectionLabel, StateCard, ErrorCard, page } from '../../src/features/money/ui';
-import { Banner, PrimaryButton } from '../../src/features/orders/ui';
+import { Banner, PrimaryButton } from '../../src/ui/orderKit';
 import { Pill, type PillTone } from '../../src/features/catalog/ui';
 import { friendlyError, isNotAvailableError, VendorApiError } from '../../src/services/vendorApi/http';
 import {

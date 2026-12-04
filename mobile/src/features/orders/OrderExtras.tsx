@@ -10,7 +10,7 @@ import { Colors, Spacing } from '../../theme/tokens';
 import { FontFamily, TypeScale } from '../../theme/typography';
 import { SUBSTITUTION_LABEL, type SubstitutionPreference, type TimelineEvent, type TimelineStage } from '../../services/vendorApi/orders';
 import { formatDayTime } from './model';
-import { Card } from './ui';
+import { Card } from '../../ui';
 
 export interface SubstitutionView {
   label: string;

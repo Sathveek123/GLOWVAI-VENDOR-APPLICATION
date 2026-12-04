@@ -32,7 +32,7 @@ import {
   useOrdersSync,
   withTimeout,
 } from '../../src/features/orders';
-import { Card, PrimaryButton, SecondaryButton, StateView, ui } from '../../src/features/orders/ui';
+import { Card, PrimaryButton, SecondaryButton, StateView, orderText as ui } from '../../src/ui/orderKit';
 import { OFFLINE_REASON_MAX, offlineReasonError, offlineReasonValue } from '../../src/services/vendorApi/vendorGapRules';
 import { LOW_STOCK_LEVEL, useInventory } from '../../src/features/catalog/inventory';
 
@@ -313,8 +313,15 @@ export default function StoreCommandCenter() {
                     </Card>
                   ) : (
                     <View style={s.list}>
-                      {nextUp.map(({ order, action }) => (
-                        <OrderCard key={order.orderId} order={order} now={now} actionLabel={action} onPress={() => openOrder(order)} />
+                      {nextUp.map(({ order }) => (
+                        <OrderCard
+                          key={order.orderId}
+                          order={order}
+                          now={now}
+                          onOpen={openOrder}
+                          onPack={o => router.push({ pathname: '/(vendor)/pack-order', params: { orderId: o.orderId } } as never)}
+                          onShowCode={o => router.push({ pathname: '/(vendor)/ready-pickup', params: { orderId: o.orderId } } as never)}
+                        />
                       ))}
                     </View>
                   )}

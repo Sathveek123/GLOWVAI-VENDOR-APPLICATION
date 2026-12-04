@@ -96,9 +96,9 @@ export function IncomingOfferHost() {
       onInteract={() => {
         answered.current = active.orderId;
       }}
-      onStartPacking={order => {
+      onReview={order => {
         close();
-        router.push({ pathname: '/(vendor)/pack-order', params: { orderId: order.orderId } } as any);
+        router.push({ pathname: '/(vendor)/order-detail', params: { orderId: order.orderId } } as any);
       }}
       onClose={close}
     />

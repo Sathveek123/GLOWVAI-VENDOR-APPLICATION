@@ -10,7 +10,7 @@ import { Colors, Spacing as S } from '../../theme/tokens';
 import { FontFamily, TypeScale } from '../../theme/typography';
 import { friendlyError } from '../../services/vendorApi/http';
 import { MAX_STOCK, type CatalogVariant, type InventoryRecord } from '../../services/vendorApi/inventory';
-import { Banner, PrimaryButton } from '../orders/ui';
+import { Banner, PrimaryButton } from '../../ui/orderKit';
 import { catalogTitle, type CatalogProduct } from './catalogSource';
 import { saveInventory } from './inventory';
 import { ProductThumb, Sheet } from './ui';

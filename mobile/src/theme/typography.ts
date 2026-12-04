@@ -2,26 +2,26 @@
  * GlowVai Vendor App — Typography system
  *
  * Same type as the GlowVai shop and admin panel:
- *   • Inter               — all interface text and titles
- *   • JetBrains Mono      — codes: order IDs, UTR numbers, bin locations, PINs
+ *   • Roboto              — all interface text and titles (same as the customer app, rider app and websites)
+ *   • JetBrains Mono      — codes only: pickup codes, order IDs, UTR numbers, bin locations
  *
- * Weights are limited to 400 / 500 / 600 / 700. Heavier weights were removed on
- * purpose: they flattened the hierarchy and made every screen look the same.
+ * Three Roboto weights are loaded: 400, 500 and 700. 'semibold' maps to Roboto Medium (500),
+ * as Material text does for labels and buttons.
  *
  * The family names below must match the names passed to useFonts() in app/_layout.tsx.
  */
 
 export const FontFamily = {
-  // Titles (Inter)
-  display: 'Inter_700Bold',
-  displayBold: 'Inter_700Bold',
-  displayItalic: 'Inter_600SemiBold',
+  // Titles (Roboto)
+  display: 'Roboto_700Bold',
+  displayBold: 'Roboto_700Bold',
+  displayItalic: 'Roboto_500Medium',
 
-  // Interface (Inter)
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  // Interface (Roboto)
+  regular: 'Roboto_400Regular',
+  medium: 'Roboto_500Medium',
+  semibold: 'Roboto_500Medium',
+  bold: 'Roboto_700Bold',
 
   // Codes and numbers (JetBrains Mono)
   mono: 'JetBrainsMono_500Medium',
@@ -58,7 +58,7 @@ export const TypeScale = {
   code: { fontSize: 13, lineHeight: 18, fontFamily: FontFamily.mono },
 } as const;
 
-/** Brand wordmark: "Glow" and "Vai" in Inter Bold (one lockup everywhere: "GlowVai"). */
+/** Brand wordmark: "Glow" and "Vai" in Roboto Bold (one lockup everywhere: "GlowVai"). */
 export const Wordmark = {
   glow: { fontFamily: FontFamily.bold },
   vai: { fontFamily: FontFamily.bold },

@@ -1,216 +1,186 @@
 /**
- * Order detail (PRD screen 12).
- *  - New offer: the offer itself (items, stock check, Accept, Decline with a reason).
- *  - Accepted or later: status, items with quantities and prices, times, and the next step
- *    (Pack this order, or the pickup status). The customer's first name shows only after
- *    this store accepted. No phone, address or location, ever.
- * Vendors never mark an order delivered or out for delivery: GlowVai does.
+ * Order detail, one layout per state (all use the shared ScreenShell + AppHeader with the state chip):
+ *  - Offer: countdown bar, items with stock checks, customer area, payment, estimated earnings,
+ *    sticky Accept (52 px) and Decline (opens a bottom sheet with the reasons).
+ *  - Preparing: five-step progress, items, substitution preference, sticky "Pack this order".
+ *  - Packed / Ready / Rider assigned: dispatch status, progress, items, sticky "Show pickup code".
+ *  - Out for delivery / Delivered / Cancelled: read-only timeline, rider first name, totals, completion time.
+ * Vendors never mark an order delivered or out for delivery: GlowVai does. No phone, address or location, ever.
  * File: mobile/app/(vendor)/order-detail.tsx
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Spacing } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
-import type { OrderItem } from '../../src/store/useVendorStore';
+import type { Order } from '../../src/store/useVendorStore';
 import ScreenShell from '../../src/components/ScreenShell';
+import { Button, Card } from '../../src/ui';
+import { Banner, CountdownBar, FiveStepProgress, KeyValueRow, PaymentChip, StateView, VerticalTimeline, orderText } from '../../src/ui/orderKit';
+import { SyncNotice, formatDayTime, stockCoverage, useOrder } from '../../src/features/orders';
+import { useInventory } from '../../src/features/catalog/inventory';
+import { inventoryKey } from '../../src/services/vendorApi/inventory';
+import OfferActions from '../../src/features/orders/OfferActions';
+import { DispatchCard, ItemsCard, orderHeader } from '../../src/features/orders/OrderParts';
+import { GiveBackCard } from '../../src/features/orders/PortalExtras';
+import { SubstitutionCard } from '../../src/features/orders/OrderExtras';
 import {
-  OfferCard,
-  StatusStrip,
-  SyncNotice,
-  bucketOf,
-  formatDayTime,
-  formatINR,
-  unitCount,
-  unitsLabel,
-  useOrder,
-} from '../../src/features/orders';
-import { Banner, Card, PrimaryButton, StateView, StatusPill, ui } from '../../src/features/orders/ui';
-import { GiveBackCard, OfferCountdown } from '../../src/features/orders/PortalExtras';
-import { OrderTimeline, SubstitutionCard } from '../../src/features/orders/OrderExtras';
+  buildTimeline,
+  customerAreaLine,
+  earningsView,
+  formatRupees,
+  orderStateKey,
+  orderStateStyle,
+  progressFive,
+  resolvedStamps,
+} from '../../src/features/orders/stateStyle';
 
 export default function OrderDetailScreen() {
   const router = useRouter();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { order, state, error, retry } = useOrder(orderId);
+  const { order: live, state, error, retry } = useOrder(orderId);
+  const { inventory, status: invStatus } = useInventory();
+  // Keep the last copy so an offer that another store took still explains itself instead of vanishing.
+  const last = useRef<Order | undefined>(undefined);
+  if (live) last.current = live;
+  const order = live ?? last.current;
 
   useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.title = `Order ${order?.reference || orderId || ''} · GlowVai Seller`;
-    }
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.title = `Order ${order?.reference || orderId || ''} | GlowVai Vendor`;
   }, [orderId, order?.reference]);
 
-  const header = { title: 'Order', showBack: true };
-
-  if (state === 'loading') {
-    return (
-      <ScreenShell header={header} scroll={false} backgroundColor={Colors.surface}>
-        <StateView kind="loading" title="Loading order" />
-      </ScreenShell>
-    );
+  const plain = { title: 'Order', showBack: true };
+  if (!order && state === 'loading') {
+    return <ScreenShell header={plain} scroll={false} backgroundColor={Colors.surface}><StateView kind="loading" title="Loading order" /></ScreenShell>;
   }
-  if (state === 'error') {
+  if (!order && state === 'error') {
     return (
-      <ScreenShell header={header} scroll={false} backgroundColor={Colors.surface}>
+      <ScreenShell header={plain} scroll={false} backgroundColor={Colors.surface}>
         <StateView kind="error" title="We could not load this order" message={error} actionLabel="Retry" onAction={retry} />
       </ScreenShell>
     );
   }
   if (!order) {
     return (
-      <ScreenShell header={header} scroll={false} backgroundColor={Colors.surface}>
-        <StateView
-          kind="empty"
-          icon="search-outline"
-          title="Order not found"
-          message="It is no longer offered to your store, or the link is out of date."
-          actionLabel="Back to orders"
-          onAction={() => router.replace('/(vendor)/orders')}
-        />
+      <ScreenShell header={plain} scroll={false} backgroundColor={Colors.surface}>
+        <StateView kind="empty" icon="search-outline" title="Order not found" message="It is no longer offered to your store, or the link is out of date." actionLabel="Back to orders" onAction={() => router.replace('/(vendor)/orders')} />
       </ScreenShell>
     );
   }
 
-  const bucket = bucketOf(order);
+  const key = orderStateKey(order);
+  const st = orderStateStyle(order);
+  const area = customerAreaLine(order);
+  const toOrders = (tab: string) => router.replace({ pathname: '/(vendor)/orders', params: { tab } } as never);
 
-  if (bucket === 'offers') {
+  // ── Offer ──
+  if (key === 'OFFER') {
+    const cover = stockCoverage(order, inventory, invStatus.hasLoaded);
+    const check = (it: Order['items'][number]) => {
+      if (cover.kind === 'unknown') return 'unknown' as const;
+      const rec = inventory[inventoryKey(it.productId, it.variantId ?? null)];
+      return rec && rec.isAvailable && rec.stock >= it.quantity ? ('ok' as const) : ('short' as const);
+    };
+    const earn = earningsView(order);
     return (
-      <ScreenShell header={{ ...header, title: 'New order offer' }} backgroundColor={Colors.surface} contentContainerStyle={s.scroll}>
+      <ScreenShell
+        header={orderHeader(order, 'New offer')}
+        backgroundColor={Colors.surface}
+        contentContainerStyle={s.scroll}
+        stickyFooter={<OfferActions order={order} onDeclined={() => toOrders('offers')} />}
+      >
         <View style={s.stack}>
           <SyncNotice />
-          <OfferCountdown expiresAt={order.offerExpiresAt} />
-          <Card style={{ paddingHorizontal: 0 }}>
-            <OfferCard
-              order={order}
-              variant="inline"
-              onStartPacking={o => router.replace({ pathname: '/(vendor)/pack-order', params: { orderId: o.orderId } } as any)}
-              onClose={() => router.replace({ pathname: '/(vendor)/orders', params: { tab: 'offers' } } as any)}
-            />
+          <Card style={s.gap}>
+            <CountdownBar expiresAt={order.offerExpiresAt} startAt={order.placedAt} />
+            <KeyValueRow label="Placed" value={formatDayTime(order.placedAt)} />
           </Card>
+          <ItemsCard order={order} title="Items to pack" check={check} />
+          {cover.kind === 'short' ? (
+            <Banner tone="warning" title="Some items are short in your stock" message="You can still accept: GlowVai checks again. Update stock in Inventory if it is wrong." />
+          ) : null}
+          <Card style={s.gap}>
+            <Text style={orderText.sectionTitle}>Delivery and payment</Text>
+            <KeyValueRow label="Customer area" value={area || 'Not shared'} />
+            <View style={s.payRow}><Text style={s.payLabel}>Payment</Text><PaymentChip method={order.paymentMethod} />{order.paymentMethod ? null : <Text style={orderText.muted}>Not shared</Text>}</View>
+          </Card>
+          <Card style={s.gap}>
+            <KeyValueRow label={earn.label} value={earn.value} strong color={earn.isNet ? Colors.successText : undefined} />
+            <Text style={orderText.muted}>{earn.note}</Text>
+          </Card>
+          <Privacy />
         </View>
       </ScreenShell>
     );
   }
 
-  const units = unitCount(order);
   const footer =
-    bucket === 'preparing' ? (
-      <PrimaryButton
-        label="Pack this order"
-        tall
-        icon="basket-outline"
-        onPress={() => router.push({ pathname: '/(vendor)/pack-order', params: { orderId: order.orderId } } as any)}
-      />
-    ) : bucket === 'packed' ? (
-      <PrimaryButton
-        label="Pickup status"
-        tall
-        icon="cube-outline"
-        onPress={() => router.push({ pathname: '/(vendor)/ready-pickup', params: { orderId: order.orderId } } as any)}
-      />
+    key === 'PREPARING' ? (
+      <Button label="Pack this order" icon="basket-outline" onPress={() => router.push({ pathname: '/(vendor)/pack-order', params: { orderId: order.orderId } } as never)} />
+    ) : key === 'PACKED' || key === 'READY' || key === 'RIDER_ASSIGNED' ? (
+      <Button label="Show pickup code" icon="keypad-outline" onPress={() => router.push({ pathname: '/(vendor)/ready-pickup', params: { orderId: order.orderId } } as never)} />
     ) : undefined;
 
+  const closed = key === 'OUT_FOR_DELIVERY' || key === 'DELIVERED' || key === 'CANCELLED';
+  const stamps = resolvedStamps(order);
+  const doneAt = key === 'DELIVERED' ? stamps.delivered : key === 'CANCELLED' ? stamps.cancelled : null;
+  const earn = earningsView(order);
+
   return (
-    <ScreenShell
-      header={header}
-      backgroundColor={Colors.surface}
-      contentContainerStyle={s.scroll}
-      stickyFooter={footer ? <View style={s.footer}>{footer}</View> : undefined}
-    >
+    <ScreenShell header={orderHeader(order, 'Order')} backgroundColor={Colors.surface} contentContainerStyle={s.scroll} stickyFooter={footer}>
       <View style={s.stack}>
         <SyncNotice />
-        {bucket !== 'cancelled' ? <Card><StatusStrip order={order} /></Card> : null}
 
-        <Card style={{ gap: Spacing.sm }}>
-          <View style={s.refRow}>
-            <Text style={ui.code} selectable numberOfLines={1}>{order.reference}</Text>
-            <StatusPill order={order} />
-          </View>
-          <Text style={ui.body}>
-            {[order.customerFirstName ? `For ${order.customerFirstName}` : '', unitsLabel(units), `Items value ${formatINR(order.itemsValue)}`]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <View style={s.times}>
-            <Time label="Placed" at={order.placedAt} />
-            <Time label="Accepted" at={order.acceptedAt} />
-            <Time label="Packed" at={order.packedAt} />
-          </View>
+        {key === 'CANCELLED' ? (
+          <Banner tone="danger" title="This order was cancelled" message={`${order.cancellationReason ? `${order.cancellationReason}. ` : ''}Do not hand it over. Put any picked items back on the shelf.`} />
+        ) : null}
+        {key === 'OUT_FOR_DELIVERY' ? <Banner tone="info" message="The rider has this order. Nothing more to do." /> : null}
+        {key === 'DELIVERED' ? <Banner tone="success" message="Delivered. Nothing more to do." /> : null}
+        {key === 'UPDATING' ? <Banner tone="info" message="GlowVai is updating this order. Check again in a moment." /> : null}
+        {key === 'PACKED' || key === 'READY' || key === 'RIDER_ASSIGNED' ? <DispatchCard order={order} /> : null}
+
+        {key === 'PREPARING' || key === 'PACKED' || key === 'READY' || key === 'RIDER_ASSIGNED' ? (
+          <Card><FiveStepProgress steps={progressFive(order)} color={st.color} /></Card>
+        ) : null}
+
+        <Card style={s.gap}>
+          <KeyValueRow label="Order" value={order.reference} strong />
+          {order.customerFirstName ? <KeyValueRow label="Customer" value={order.customerFirstName} /> : null}
+          {area ? <KeyValueRow label="Area" value={area} /> : null}
+          {order.rider?.firstName ? <KeyValueRow label="Rider" value={[order.rider.firstName, order.rider.vehicle].filter(Boolean).join(' · ')} /> : null}
+          <View style={s.payRow}><Text style={s.payLabel}>Payment</Text><PaymentChip method={order.paymentMethod} />{order.paymentMethod ? null : <Text style={orderText.muted}>Not shared</Text>}</View>
+          {doneAt ? <KeyValueRow label={key === 'DELIVERED' ? 'Completed' : 'Cancelled at'} value={formatDayTime(doneAt)} /> : null}
         </Card>
 
-        {bucket === 'cancelled' ? (
-          <Banner
-            tone="warning"
-            title="This order was cancelled"
-            message={`${order.cancellationReason ? `${order.cancellationReason}. ` : ''}Do not hand it over. Put any picked items back on the shelf.`}
-          />
-        ) : null}
-        {bucket === 'completed' ? (
-          <Banner tone="success" message="GlowVai's delivery partner has this order. Nothing more to do." />
-        ) : null}
-        {bucket === 'other' ? (
-          <Banner tone="info" message="GlowVai is updating this order. Check again in a moment." />
+        {closed ? (
+          <Card style={s.gap}>
+            <Text style={orderText.sectionTitle}>Order timeline</Text>
+            <VerticalTimeline steps={buildTimeline(order)} />
+          </Card>
         ) : null}
 
-        {bucket !== 'cancelled' ? <OrderTimeline events={order.timeline} /> : null}
-        <SubstitutionCard preference={order.substitutionPreference} />
+        {key === 'PREPARING' ? <SubstitutionCard preference={order.substitutionPreference} /> : null}
+        <ItemsCard order={order} />
+        {closed ? (
+          <Card style={s.gap}>
+            <KeyValueRow label="Items value" value={formatRupees(order.itemsValue)} />
+            <KeyValueRow label={earn.label} value={earn.value} strong color={earn.isNet ? Colors.successText : undefined} />
+          </Card>
+        ) : null}
 
-        <Card style={{ paddingVertical: Spacing.xs }}>
-          <Text style={[ui.sectionTitle, { paddingVertical: Spacing.sm }]}>Items · {unitsLabel(units)}</Text>
-          {order.items.map((it, idx) => (
-            <ItemRow key={`${it.productId}-${idx}`} item={it} />
-          ))}
-          <View style={[s.totalRow, ui.divider]}>
-            <Text style={s.totalLabel}>Items value</Text>
-            <Text style={s.totalValue}>{formatINR(order.itemsValue)}</Text>
-          </View>
-        </Card>
-
-        <GiveBackCard orderId={order.orderId} status={order.status} />
-
-        <View style={s.privacy}>
-          <Ionicons name="lock-closed-outline" size={14} color={Colors.textMuted} />
-          <Text style={ui.muted}>
-            GlowVai keeps the customer's phone and address private. Its delivery partner handles delivery.
-          </Text>
-        </View>
+        {key === 'PREPARING' || key === 'PACKED' || key === 'READY' ? <GiveBackCard orderId={order.orderId} status={order.status} /> : null}
+        <Privacy />
       </View>
     </ScreenShell>
   );
 }
 
-function Time({ label, at }: { label: string; at?: number }) {
-  if (!at) return null;
+function Privacy() {
   return (
-    <View style={s.time}>
-      <Text style={s.timeLabel}>{label}</Text>
-      <Text style={s.timeValue}>{formatDayTime(at)}</Text>
-    </View>
-  );
-}
-
-function ItemRow({ item }: { item: OrderItem }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <View style={[s.item, ui.divider]}>
-      <View style={s.thumb}>
-        {item.imageUrl && !failed ? (
-          <Image source={{ uri: item.imageUrl }} style={s.thumbImg} resizeMode="contain" onError={() => setFailed(true)} />
-        ) : (
-          <Ionicons name="cube-outline" size={20} color={Colors.textMuted} />
-        )}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        {item.brand ? <Text style={ui.muted} numberOfLines={1}>{item.brand}</Text> : null}
-        <Text style={s.itemName} numberOfLines={2}>{item.productName}</Text>
-        {item.variantLabel ? <Text style={ui.muted}>{item.variantLabel}</Text> : null}
-        <Text style={ui.muted}>{formatINR(item.price)} each</Text>
-      </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Text style={s.qty}>x{item.quantity}</Text>
-        <Text style={ui.muted}>{formatINR(item.price * item.quantity)}</Text>
-      </View>
+    <View style={s.privacy}>
+      <Ionicons name="lock-closed-outline" size={14} color={Colors.textMuted} />
+      <Text style={[orderText.muted, { flex: 1 }]}>GlowVai keeps the customer phone and address private. Its rider handles delivery.</Text>
     </View>
   );
 }
@@ -218,29 +188,8 @@ function ItemRow({ item }: { item: OrderItem }) {
 const s = StyleSheet.create({
   scroll: { padding: Spacing.lg, paddingBottom: Spacing.xl },
   stack: { gap: Spacing.md },
-  footer: { gap: Spacing.sm, paddingBottom: Spacing.xs },
-  refRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  times: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.lg, marginTop: Spacing.xs },
-  time: { gap: 2 },
-  timeLabel: { fontFamily: FontFamily.medium, fontSize: 12, color: Colors.textMuted },
-  timeValue: { fontFamily: FontFamily.semibold, fontSize: 14, color: Colors.textPrimary },
-  item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: 64, paddingVertical: Spacing.sm },
-  thumb: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
-    backgroundColor: Colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  thumbImg: { width: '100%', height: '100%' },
-  itemName: { fontFamily: FontFamily.semibold, fontSize: 15, lineHeight: 20, color: Colors.textPrimary },
-  qty: { fontFamily: FontFamily.bold, fontSize: 16, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
-  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
-  totalLabel: { fontFamily: FontFamily.semibold, fontSize: 15, color: Colors.textPrimary },
-  totalValue: { fontFamily: FontFamily.bold, fontSize: 16, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
-  privacy: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: Spacing.xs },
+  gap: { gap: Spacing.sm },
+  payRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 36 },
+  payLabel: { flex: 1, fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
+  privacy: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
 });

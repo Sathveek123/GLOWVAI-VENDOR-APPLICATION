@@ -1,5 +1,5 @@
 /**
- * GlowVai brand: the wordmark ("GlowVai" in Inter Bold, "Vai" in GlowVai blue)
+ * GlowVai brand: the wordmark ("GlowVai" in Roboto Bold, "Vai" in GlowVai blue)
  * and the square brand mark used on the splash screen and the sidebar.
  *
  * Use these instead of typing the brand name as plain text, so it is written the

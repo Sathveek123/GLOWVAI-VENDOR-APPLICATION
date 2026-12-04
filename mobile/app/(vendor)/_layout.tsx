@@ -25,7 +25,7 @@ import { VendorTabBar, VendorSidebar, TAB_ROUTE_NAMES, routeNameFromPath, tabFor
 import { Colors, Breakpoints, Spacing } from '../../src/theme/tokens';
 import { FontFamily } from '../../src/theme/typography';
 import { IncomingOfferHost, configureSync, stopSync } from '../../src/features/orders';
-import { PrimaryButton } from '../../src/features/orders/ui';
+import { PrimaryButton } from '../../src/ui/orderKit';
 
 const LOGIN_ROUTE = '/(auth)/login';
 const STATUS_ROUTE = '/(onboarding)/pending';

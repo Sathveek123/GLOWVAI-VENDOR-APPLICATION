@@ -1,66 +1,78 @@
 /**
- * One order in a list. The whole card is the tap target. No customer details.
+ * One order in the Orders list. Memoised. The card body opens the order; the primary action per state sits at the bottom:
+ * Offers: Accept + Decline, Preparing: Pack, Packed: Show pickup code.
  * File: mobile/src/features/orders/OrderCard.tsx
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
+import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors, Spacing } from '../../theme/tokens';
 import { FontFamily } from '../../theme/typography';
 import type { Order } from '../../store/useVendorStore';
-import { formatAgo, formatINR, itemsSummary, statusMeta, unitCount, unitsLabel } from './model';
-import { StatusPill, ui } from './ui';
+import { Button } from '../../ui';
+import { CountdownChip, PaymentChip, StateChip, ThumbStrip } from '../../ui/orderKit';
+import { formatAgo, unitCount } from './model';
+import { customerAreaLine, formatRupees, orderStateKey, tabOf } from './stateStyle';
+import OfferActions from './OfferActions';
 
-export default function OrderCard({
+function OrderCard({
   order,
-  onPress,
   now,
-  actionLabel,
+  onOpen,
+  onPack,
+  onShowCode,
 }: {
   order: Order;
-  onPress: () => void;
-  now?: number;
-  /** Short verb shown at the right, e.g. "Pack" or "Review". */
-  actionLabel?: string;
+  now: number;
+  onOpen: (o: Order) => void;
+  onPack: (o: Order) => void;
+  onShowCode: (o: Order) => void;
 }) {
-  const units = unitCount(order);
-  const meta = statusMeta(order);
+  const units = order.itemCount || unitCount(order);
+  const area = customerAreaLine(order);
+  const tab = tabOf(order);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Order ${order.reference}, ${meta.label}, ${unitsLabel(units)}, items value ${formatINR(order.itemsValue)}${actionLabel ? `. ${actionLabel}` : ''}`}
-      style={({ pressed }) => [ui.card, oc.card, pressed && { backgroundColor: Colors.surface }]}
-    >
-      <View style={oc.top}>
-        <Text style={oc.ref} numberOfLines={1}>{order.reference}</Text>
-        <StatusPill order={order} />
-      </View>
-      <Text style={oc.items} numberOfLines={2}>{itemsSummary(order) || 'No items listed'}</Text>
-      <View style={oc.bottom}>
-        <Text style={oc.meta} numberOfLines={1}>
-          {[unitsLabel(units), formatINR(order.itemsValue), `placed ${formatAgo(order.placedAt, now)}`].join(' · ')}
-        </Text>
-        {actionLabel ? (
-          <View style={oc.action}>
-            <Text style={oc.actionText}>{actionLabel}</Text>
-            <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
-          </View>
-        ) : (
-          <Ionicons name="chevron-forward" size={18} color={Colors.textMuted} />
-        )}
-      </View>
-    </Pressable>
+    <View style={c.card}>
+      <Pressable
+        onPress={() => onOpen(order)}
+        accessibilityRole="button"
+        accessibilityLabel={`Order ${order.reference}, ${units} items, ${formatRupees(order.itemsValue)}. Open`}
+        style={({ pressed }) => [c.body, pressed && { backgroundColor: Colors.surface }]}
+      >
+        <View style={c.top}>
+          <Text style={c.ref} numberOfLines={1}>{order.reference}</Text>
+          <StateChip state={orderStateKey(order)} compact />
+        </View>
+        <View style={c.line}>
+          <Text style={c.muted}>{formatAgo(order.placedAt, now) ? `Placed ${formatAgo(order.placedAt, now)}` : ''}</Text>
+          {order.isOffer ? <CountdownChip expiresAt={order.offerExpiresAt} startAt={order.placedAt} /> : null}
+        </View>
+        <ThumbStrip items={order.items} />
+        <View style={c.line}>
+          <Text style={c.summary}>{units} {units === 1 ? 'item' : 'items'} · {formatRupees(order.itemsValue)}</Text>
+          <PaymentChip method={order.paymentMethod} />
+        </View>
+        {area ? <Text style={c.muted} numberOfLines={1}>{area}</Text> : null}
+      </Pressable>
+      {tab === 'offers' ? (
+        <View style={c.foot}><OfferActions order={order} compact /></View>
+      ) : orderStateKey(order) === 'PREPARING' ? (
+        <View style={c.foot}><Button label="Pack" icon="basket-outline" compact onPress={() => onPack(order)} /></View>
+      ) : tab === 'packed' ? (
+        <View style={c.foot}><Button label="Show pickup code" icon="keypad-outline" compact onPress={() => onShowCode(order)} /></View>
+      ) : null}
+    </View>
   );
 }
 
-const oc = StyleSheet.create({
-  card: { gap: 6, paddingVertical: Spacing.md, minHeight: 88 },
+export default memo(OrderCard);
+
+const c = StyleSheet.create({
+  card: { backgroundColor: Colors.card, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
+  body: { padding: Spacing.lg, gap: Spacing.md },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  ref: { flexShrink: 1, fontFamily: FontFamily.mono, fontSize: 14, lineHeight: 20, color: Colors.textPrimary },
-  items: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20, color: Colors.textSecondary },
-  bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  meta: { flex: 1, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 18, color: Colors.textMuted, fontVariant: ['tabular-nums'] },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  actionText: { fontFamily: FontFamily.semibold, fontSize: 14, color: Colors.primary },
+  ref: { flexShrink: 1, fontFamily: FontFamily.monoBold, fontSize: 15, lineHeight: 20, color: Colors.textPrimary },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
+  summary: { flex: 1, fontFamily: FontFamily.medium, fontSize: 15, lineHeight: 20, color: Colors.textPrimary, fontVariant: ['tabular-nums'] },
+  muted: { flexShrink: 1, fontFamily: FontFamily.regular, fontSize: 13, lineHeight: 18, color: Colors.textMuted },
+  foot: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg },
 });

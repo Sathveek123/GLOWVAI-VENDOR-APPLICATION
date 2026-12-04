@@ -41,6 +41,8 @@ export interface AppHeaderProps {
   unreadBellCount?: number;
   onBellPress?: () => void;
   elevated?: boolean;
+  /** Background tint for the whole bar (order screens use the order state's light colour). */
+  tint?: string;
   testID?: string;
   searchValue?: string;
   onSearchChange?: (text: string) => void;
@@ -74,6 +76,7 @@ export default function AppHeader({
   unreadBellCount = 0,
   onBellPress,
   elevated = false,
+  tint,
   testID = 'app-header',
   searchValue = '',
   onSearchChange,
@@ -103,7 +106,7 @@ export default function AppHeader({
   const bellLabel = unreadBellCount > 0 ? `Notifications, ${unreadBellCount} unread` : 'Notifications';
 
   return (
-    <View testID={testID} style={[s.outer, { paddingTop: topPadding }, elevated && s.elevated]}>
+    <View testID={testID} style={[s.outer, { paddingTop: topPadding }, tint ? { backgroundColor: tint } : null, elevated && s.elevated]}>
       <View style={[s.row, { height: isDesktop ? BAR_HEIGHT_DESKTOP : BAR_HEIGHT }, hasLeft ? s.rowWithLeft : s.rowNoLeft]}>
         {hasLeft ? (
           <View style={s.left}>
